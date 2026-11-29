@@ -19,6 +19,7 @@
     @foreach(['en'=>'English learner','lg'=>'Luganda learner'] as $code=>$label)
         <a class="button small {{ $code===$language?'':'secondary' }}" href="/admin/courses/{{ $course->id }}/learner-view?language={{ $code }}" @if($code===$language) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
+    <a class="button small secondary" href="/admin/lessons/order?course={{ $course->id }}&amp;language={{ $language }}">Change lesson order</a>
     <a class="button small secondary" href="/admin/courses">Back to courses</a>
 </nav>
 

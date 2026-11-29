@@ -732,3 +732,49 @@ document.querySelectorAll('form[data-upload-progress]').forEach(form=>{
         request.send(new FormData(form));
     });
 });
+
+document.querySelectorAll('[data-lesson-order]').forEach(form=>{
+    const groups=form.querySelector('[data-order-groups]'),status=form.querySelector('[data-order-status]');
+    let dragged=null,dirty=false;
+    const items=()=>[...form.querySelectorAll('[data-order-item]')];
+    const update=()=>{
+        items().forEach((item,index)=>{
+            item.querySelector('[data-order-number]').textContent=String(index+1).padStart(2,'0');
+            item.querySelector('[data-order-up]').disabled=!item.previousElementSibling;
+            item.querySelector('[data-order-down]').disabled=!item.nextElementSibling;
+        });
+        form.querySelectorAll('[data-order-module]').forEach(module=>{
+            const up=module.querySelector('[data-order-up]'),down=module.querySelector('[data-order-down]');
+            if(up)up.disabled=!module.previousElementSibling?.hasAttribute('data-order-module');
+            if(down)down.disabled=!module.nextElementSibling;
+        });
+    };
+    const moved=element=>{
+        dirty=true;update();if(!status)return;
+        const name=element.querySelector('[data-order-name]')?.textContent.trim()||'Item';
+        status.textContent=element.hasAttribute('data-order-item')?`Moved ${name} to position ${element.querySelector('[data-order-number]').textContent}. Save to keep this order.`:`Moved module ${name}. Save to keep this order.`;
+    };
+    form.addEventListener('click',event=>{
+        const button=event.target.closest('[data-order-up],[data-order-down]');if(!button)return;
+        const target=button.closest('[data-order-item]')||button.closest('[data-order-module]');if(!target)return;
+        if(button.hasAttribute('data-order-up')&&target.previousElementSibling)target.parentElement.insertBefore(target,target.previousElementSibling);
+        else if(button.hasAttribute('data-order-down')&&target.nextElementSibling)target.parentElement.insertBefore(target.nextElementSibling,target);
+        else return;
+        moved(target);if(button.disabled)(button.parentElement.querySelector('button:not(:disabled)')||button).focus();else button.focus();
+    });
+    form.addEventListener('dragstart',event=>{
+        const item=event.target.closest?.('[data-order-item]');if(!item)return;
+        dragged=item;item.classList.add('is-dragging');event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',item.querySelector('[name="lessons[]"]').value);
+    });
+    form.addEventListener('dragover',event=>{
+        if(!dragged)return;const list=event.target.closest('[data-order-list]');if(list!==dragged.parentElement)return;
+        event.preventDefault();event.dataTransfer.dropEffect='move';
+        const next=[...list.querySelectorAll('[data-order-item]:not(.is-dragging)')].find(item=>{const box=item.getBoundingClientRect();return event.clientY<box.top+box.height/2;});
+        if(next!==dragged.nextElementSibling)next?list.insertBefore(dragged,next):list.append(dragged);
+    });
+    form.addEventListener('drop',event=>{if(dragged)event.preventDefault();});
+    form.addEventListener('dragend',()=>{if(!dragged)return;const item=dragged;dragged=null;item.classList.remove('is-dragging');moved(item);});
+    form.addEventListener('submit',()=>{dirty=false;});
+    window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+    if(groups)update();
+});
