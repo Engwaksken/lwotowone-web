@@ -303,12 +303,84 @@ class FeaturedMediaTest extends TestCase
         $this->get('/admin/pages')->assertOk()
             ->assertSee('id="create-record-media"', false)
             ->assertSee('id="edit-record-'.$pageId.'-media"', false)
-            ->assertSee('name="remove_media"', false);
+            ->assertSee('name="media_source" value="link"', false)
+            ->assertSee('name="media_url"', false);
         $this->get('/admin/courses')->assertOk()
             ->assertSee('id="create-record-media"', false)
             ->assertSee('id="create-record-course-image"', false)
             ->assertSee('id="edit-record-'.$courseId.'-media"', false)
             ->assertSee('id="edit-record-'.$courseId.'-poster"', false);
+    }
+
+    public function test_a_youtube_link_is_saved_and_embedded_on_the_page(): void
+    {
+        $this->actingAs($this->admin());
+        $page = $this->page(['media_source' => 'link', 'media_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'media_alt' => 'Welcome video',
+            'media' => UploadedFile::fake()->image('ignored.jpg', 800, 600)]);
+        $this->post('/admin/pages', $page)->assertSessionHasNoErrors();
+
+        $row = DB::table('pages')->where('slug', $page['slug'])->first();
+        $this->assertSame('link', $row->hero_media_type);
+        $this->assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $row->hero_media_path);
+        $this->assertSame([], $this->storedFiles(), 'A file sent alongside a link is not stored.');
+
+        $this->get('/pages/'.$page['slug'])->assertOk()
+            ->assertViewHas('hero_media_url', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0')
+            ->assertSee('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0" title="Welcome video"', false);
+    }
+
+    public function test_a_vimeo_link_is_embedded_on_the_course_page(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/courses', $this->course(['media_source' => 'link', 'media_url' => 'https://vimeo.com/76979871']))->assertSessionHasNoErrors();
+        $id = DB::table('courses')->value('id');
+        $this->get('/courses/'.$id)->assertOk()->assertSee('src="https://player.vimeo.com/video/76979871"', false);
+    }
+
+    public function test_a_link_must_be_youtube_or_vimeo(): void
+    {
+        $this->actingAs($this->admin());
+        $slug = $this->slug();
+        $this->post('/admin/pages', $this->page(['slug' => $slug, 'media_source' => 'link', 'media_url' => 'https://example.com/video.mp4']))->assertSessionHasErrors('media_url');
+        $this->post('/admin/pages', $this->page(['slug' => $slug, 'media_source' => 'link', 'media_url' => '']))->assertSessionHasErrors('media_url');
+        $this->assertFalse(DB::table('pages')->where('slug', $slug)->exists());
+    }
+
+    public function test_the_chosen_type_must_match_the_upload(): void
+    {
+        $this->actingAs($this->admin());
+        $this->post('/admin/pages', $this->page(['media_source' => 'image', 'media' => UploadedFile::fake()->create('clip.mp4', 100, 'video/mp4')]))->assertSessionHasErrors('media');
+        $this->post('/admin/pages', $this->page(['media_source' => 'video', 'media' => UploadedFile::fake()->image('a.jpg', 800, 600)]))->assertSessionHasErrors('media');
+        $this->post('/admin/pages', $this->page(['media_source' => 'video']))->assertSessionHasErrors('media');
+        $this->post('/admin/pages', $this->page(['media_source' => 'image']))->assertSessionHasErrors('media');
+        $this->assertSame([], $this->storedFiles());
+    }
+
+    public function test_switching_from_an_uploaded_video_to_a_link_and_then_to_none(): void
+    {
+        $this->actingAs($this->admin());
+        $this->post('/admin/courses', $this->course(['media_source' => 'video', 'media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('p.png', 800, 600)]))->assertSessionHasNoErrors();
+        $row = DB::table('courses')->first();
+        $this->assertCount(2, $this->storedFiles());
+
+        // Keeping the same choice without a new file keeps the upload.
+        $this->put('/admin/courses/'.$row->id, $this->course(['title' => 'Renamed', 'media_source' => 'video']))->assertSessionHasNoErrors();
+        $this->assertSame($row->featured_media_path, DB::table('courses')->value('featured_media_path'));
+
+        $this->put('/admin/courses/'.$row->id, $this->course(['media_source' => 'link', 'media_url' => 'https://youtu.be/dQw4w9WgXcQ']))->assertSessionHasNoErrors();
+        $after = DB::table('courses')->first();
+        $this->assertSame('link', $after->featured_media_type);
+        $this->assertSame('https://youtu.be/dQw4w9WgXcQ', $after->featured_media_path);
+        $this->assertNull($after->featured_poster_path);
+        $this->assertSame([], $this->storedFiles());
+
+        // Saving again with the link field left as it is keeps the link.
+        $this->put('/admin/courses/'.$row->id, $this->course(['media_source' => 'link']))->assertSessionHasNoErrors();
+        $this->assertSame('https://youtu.be/dQw4w9WgXcQ', DB::table('courses')->value('featured_media_path'));
+
+        $this->put('/admin/courses/'.$row->id, $this->course(['media_source' => 'none']))->assertSessionHasNoErrors();
+        $after = DB::table('courses')->first();
+        $this->assertNull($after->featured_media_path);
+        $this->assertNull($after->featured_media_type);
     }
 
     public function test_admin_forms_offer_media_poster_alt_and_remove_fields(): void

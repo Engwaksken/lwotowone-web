@@ -292,18 +292,37 @@ class CmsController extends Controller {
   DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'module'=>'settings','action'=>'update-free-access','record_id'=>0,'created_at'=>now(),'updated_at'=>now()]);
   return redirect('/admin/site-settings#free-access')->with('success',$ends?($ends->isFuture()?'Free access will end on '.$ends->format('d M Y, H:i').'.':'Free access has ended. Learners now need to pay to continue.'):'Free access is on with no end date.');
  }
-  /** Validates the hero/featured media request for pages (hero_*) and courses (featured_*). Writes nothing. */
+  /**
+   * Validates the hero/featured media request for pages (hero_*) and courses (featured_*). Writes nothing.
+   * media_source picks one of: none, image, video (uploads) or link (YouTube/Vimeo). Without it, the upload
+   * decides the type and remove_media clears it, as older forms do.
+   */
   private function featuredMediaPlan(Request $r,string $module,$record): array {
    $columns=\App\Services\FeaturedMedia::columns($module);
    $current=['path'=>$record->{$columns['path']},'type'=>$record->{$columns['type']},'poster'=>$record->{$columns['poster']}];
+   $base=$r->validate(['media_source'=>['nullable','in:none,image,video,link'],'media_alt'=>['nullable','string','max:255'],'remove_media'=>['nullable','boolean'],'media_url'=>['nullable','string','max:255']],\App\Services\FeaturedMedia::MESSAGES);
+   $source=$base['media_source']??null;
+   $alt=trim((string)($base['media_alt']??''));
+   $plan=['current'=>$current,'removing'=>false,'kind'=>null,'media'=>null,'link'=>null,'poster'=>null,'alt_given'=>$r->has('media_alt'),'alt'=>$alt===''?null:$alt];
+   if($source==='none'){$plan['removing']=(bool)$current['path'];return $plan;}
+   if($source==='link'){
+    // A file chosen before switching to "link" is ignored rather than validated or stored.
+    $url=trim((string)($base['media_url']??''));
+    if($url===''&&$current['type']==='link')return $plan;
+    if(!\App\Services\VideoEmbed::url($url))throw \Illuminate\Validation\ValidationException::withMessages(['media_url'=>'Paste a YouTube or Vimeo video link, such as https://www.youtube.com/watch?v=…']);
+    if($url!==$current['path']||$current['type']!=='link')$plan['link']=$url;
+    return $plan;
+   }
    $kind=\App\Services\FeaturedMedia::kindOf($r->file('media'));
-   $data=$r->validate(['media'=>\App\Services\FeaturedMedia::rules($kind),'media_alt'=>['nullable','string','max:255'],'remove_media'=>['nullable','boolean']],\App\Services\FeaturedMedia::MESSAGES);
-   $removing=$kind===null&&$r->boolean('remove_media');
-   $type=$kind??($removing?null:$current['type']);
-   // Posters only apply to videos; a picture ignores any poster sent with it.
-   $poster=$type==='video'?($r->validate(['poster'=>\App\Services\FeaturedMedia::POSTER_RULES],\App\Services\FeaturedMedia::MESSAGES)['poster']??null):null;
-   $alt=trim((string)($data['media_alt']??''));
-   return ['current'=>$current,'removing'=>$removing,'kind'=>$kind,'media'=>$kind?$r->file('media'):null,'poster'=>$poster,'alt_given'=>$r->has('media_alt'),'alt'=>$alt===''?null:$alt];
+   if($source&&$kind&&$kind!==$source)throw \Illuminate\Validation\ValidationException::withMessages(['media'=>$source==='video'?'Upload an MP4 or WebM video, or choose "Picture" instead.':'Upload a JPG, PNG or WebP picture, or choose "Video" instead.']);
+   if($source&&!$kind&&$current['type']!==$source)throw \Illuminate\Validation\ValidationException::withMessages(['media'=>$source==='video'?'Choose a video to upload.':'Choose a picture to upload.']);
+   $r->validate(['media'=>\App\Services\FeaturedMedia::rules($kind)],\App\Services\FeaturedMedia::MESSAGES);
+   $plan['removing']=!$source&&$kind===null&&$r->boolean('remove_media');
+   $plan['kind']=$kind;$plan['media']=$kind?$r->file('media'):null;
+   $type=$kind??($plan['removing']?null:$current['type']);
+   // Posters only apply to uploaded videos; a picture or link ignores any poster sent with it.
+   $plan['poster']=$type==='video'?($r->validate(['poster'=>\App\Services\FeaturedMedia::POSTER_RULES],\App\Services\FeaturedMedia::MESSAGES)['poster']??null):null;
+   return $plan;
   }
   /** Stores validated media, sets the record's columns, and returns new files (undone on failure) and old files (deleted after success). */
   private function applyFeaturedMedia(array $plan,$record,string $module): array {
@@ -313,6 +332,11 @@ class CmsController extends Controller {
      $set=[$columns['path']=>null,$columns['type']=>null,$columns['poster']=>null,$columns['alt']=>null];
      $old=[$current['path'],$current['poster']];
     }else{
+     if($plan['link']){
+      // A video link replaces any uploaded file and its poster.
+      $set=[$columns['path']=>$plan['link'],$columns['type']=>'link',$columns['poster']=>null];
+      $old=[$current['type']==='link'?null:$current['path'],$current['poster']];
+     }
      if($plan['kind']){
       $path=\App\Services\FeaturedMedia::store($plan['media'],$module,$plan['kind']);$new[]=$path;
       $set[$columns['path']]=$path;$set[$columns['type']]=$plan['kind'];$old[]=$current['path'];

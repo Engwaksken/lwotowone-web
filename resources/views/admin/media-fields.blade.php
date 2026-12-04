@@ -26,28 +26,54 @@
         $posterErrorText = $mediaError('poster');
         $altErrorText = $mediaError('media_alt');
     @endphp
-    <div class="field featured-media-field">
-        <label for="{{ $mediaFormId }}-media">{{ $module==='pages'?'Hero media':'Featured media' }} (picture or video) <span class="optional">(optional)</span></label>
+    @php
+        $linkErrorText = $mediaError('media_url');
+        $savedSource = in_array($featuredType, ['image', 'video', 'link'], true) ? $featuredType : 'none';
+        $chosenSource = $mediaActive ? old('media_source', $savedSource) : $savedSource;
+        $savedLink = $featuredType === 'link' ? $featuredPath : '';
+        $mediaLabel = $module === 'pages' ? 'Hero media' : 'Featured media';
+        $sources = ['none' => 'No media', 'image' => 'Picture', 'video' => 'Video file', 'link' => 'Video link (YouTube or Vimeo)'];
+    @endphp
+    <div class="field featured-media-field" data-featured-media data-saved-source="{{ $savedSource }}">
+        <fieldset class="featured-media-source">
+            <legend>{{ $mediaLabel }} <span class="optional">(optional)</span></legend>
+            @foreach($sources as $value => $text)
+                <label class="check-label"><input type="radio" name="media_source" value="{{ $value }}" data-featured-source @checked($chosenSource === $value)> {{ $text }}</label>
+            @endforeach
+        </fieldset>
         @if($featuredPath)
-            @if($featuredType==='video')<video class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPath) }}" @if($featuredPoster)poster="{{ \App\Services\FeaturedMedia::url($featuredPoster) }}"@endif controls preload="metadata"></video>
-            @else<img class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPath) }}" alt="{{ $featuredAlt ?: 'Current featured picture' }}">@endif
-            <label class="check-label"><input type="checkbox" name="remove_media" value="1"> Remove this media</label>
+            <div class="featured-media-current">
+                @if($featuredType==='link')
+                    <small>Current video link: <a href="{{ $featuredPath }}" target="_blank" rel="noopener noreferrer">{{ $featuredPath }}</a></small>
+                @elseif($featuredType==='video')<video class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPath) }}" @if($featuredPoster)poster="{{ \App\Services\FeaturedMedia::url($featuredPoster) }}"@endif controls preload="metadata"></video>
+                @else<img class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPath) }}" alt="{{ $featuredAlt ?: 'Current featured picture' }}">@endif
+                <small>Choose “No media” to remove it.</small>
+            </div>
         @endif
+    </div>
+    <div class="field featured-media-panel" data-featured-panel="image video">
+        <label for="{{ $mediaFormId }}-media" data-featured-upload-label>Upload a picture or video</label>
         <input id="{{ $mediaFormId }}-media" type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" @if($mediaErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-media-error" @endif>
-        <small>A JPG, PNG or WebP picture up to 5 MB, or an MP4 or WebM video up to 50 MB.@if($featuredPath) Uploading new media replaces the current one.@endif</small>
+        <small data-featured-upload-help>A JPG, PNG or WebP picture up to 5 MB, or an MP4 or WebM video up to 50 MB.@if($featuredPath&&$featuredType!=='link') Leave empty to keep the current file.@endif</small>
         @if($mediaErrorText)<p class="field-error" id="{{ $mediaFormId }}-media-error" role="alert">{{ $mediaErrorText }}</p>@endif
     </div>
-    <div class="field">
+    <div class="field featured-media-panel" data-featured-panel="video">
         <label for="{{ $mediaFormId }}-poster">Video poster image <span class="optional">(optional)</span></label>
         @if($featuredPoster&&$featuredType==='video')<img class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPoster) }}" alt="Current poster image">@endif
         <input id="{{ $mediaFormId }}-poster" type="file" name="poster" accept="image/png,image/jpeg,image/webp" @if($posterErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-poster-error" @endif>
-        <small>Shown before a video starts. Used only with video media, up to 5 MB. Ignored for pictures.</small>
+        <small>Shown before the video starts. JPG, PNG or WebP, up to 5 MB.</small>
         @if($posterErrorText)<p class="field-error" id="{{ $mediaFormId }}-poster-error" role="alert">{{ $posterErrorText }}</p>@endif
     </div>
-    <div class="field">
-        <label for="{{ $mediaFormId }}-media-alt">Picture or video description (alt text) <span class="optional">(optional)</span></label>
+    <div class="field featured-media-panel" data-featured-panel="link">
+        <label for="{{ $mediaFormId }}-media-url">Video link</label>
+        <input id="{{ $mediaFormId }}-media-url" type="url" name="media_url" maxlength="255" placeholder="https://www.youtube.com/watch?v=…" value="{{ $mediaActive ? old('media_url', $savedLink) : $savedLink }}" @if($linkErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-media-url-error" @endif>
+        <small>Paste a YouTube or Vimeo link. The video plays on the page without being uploaded here.</small>
+        @if($linkErrorText)<p class="field-error" id="{{ $mediaFormId }}-media-url-error" role="alert">{{ $linkErrorText }}</p>@endif
+    </div>
+    <div class="field featured-media-panel" data-featured-panel="image video link">
+        <label for="{{ $mediaFormId }}-media-alt">Description for screen readers (alt text) <span class="optional">(optional)</span></label>
         <input id="{{ $mediaFormId }}-media-alt" type="text" name="media_alt" maxlength="255" value="{{ $mediaActive ? old('media_alt', $featuredAlt) : $featuredAlt }}">
-        <small>Describes the picture or video for screen readers. Leave blank if it is decorative.</small>
+        <small>Describes the picture or video. Leave blank if it is decorative.</small>
         @if($altErrorText)<p class="field-error" role="alert">{{ $altErrorText }}</p>@endif
     </div>
 @endif

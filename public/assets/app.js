@@ -778,3 +778,31 @@ document.querySelectorAll('[data-lesson-order]').forEach(form=>{
     window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
     if(groups)update();
 });
+// Hero/featured media: pick no media, a picture, a video file or a video link, then show only the fields that choice needs.
+document.querySelectorAll('[data-featured-media]').forEach(group=>{
+    const form=group.closest('form');if(!form)return;
+    const radios=[...group.querySelectorAll('[data-featured-source]')],panels=[...form.querySelectorAll('[data-featured-panel]')];
+    const label=form.querySelector('[data-featured-upload-label]'),help=form.querySelector('[data-featured-upload-help]'),file=form.querySelector('input[type="file"][name="media"]');
+    const keep=group.dataset.savedSource;
+    const uploads={
+        image:{label:'Upload a picture',accept:'image/jpeg,image/png,image/webp',help:'JPG, PNG or WebP, up to 5 MB.'},
+        video:{label:'Upload a video',accept:'video/mp4,video/webm',help:'MP4 or WebM, up to 50 MB.'},
+    };
+    const update=()=>{
+        const source=radios.find(radio=>radio.checked)?.value||'none';
+        panels.forEach(panel=>{
+            const active=panel.dataset.featuredPanel.split(' ').includes(source);panel.hidden=!active;
+            // Hidden fields are disabled so a file picked before switching is not uploaded.
+            panel.querySelectorAll('input').forEach(input=>{input.disabled=!active;});
+        });
+        const upload=uploads[source];
+        if(upload&&file){
+            if(file.accept!==upload.accept&&file.value)file.value='';
+            file.accept=upload.accept;file.required=keep!==source;
+            if(label)label.textContent=upload.label;
+            if(help)help.textContent=upload.help+(keep===source?' Leave empty to keep the current file.':'');
+        }
+        const link=form.querySelector('input[name="media_url"]');if(link)link.required=source==='link';
+    };
+    radios.forEach(radio=>radio.addEventListener('change',update));update();
+});

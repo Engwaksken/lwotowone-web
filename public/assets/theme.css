@@ -345,6 +345,11 @@ html.theme-high-contrast .site-sidebar .sidebar-nav a,html.theme-high-contrast .
 .course-image-preview{display:block;width:240px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:4px 0 8px;border:1px solid var(--border)}
 .featured-media{margin:8px auto 24px;max-width:880px}
 .featured-media img,.featured-media video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:var(--surface)}
+.featured-media .featured-media-embed{margin:0;max-width:none}
+.featured-media-source{display:flex;flex-wrap:wrap;gap:6px 16px;border:0;padding:0;margin:0 0 8px}
+.featured-media-source legend{font-weight:600;margin-bottom:6px;padding:0}
+.featured-media-source .check-label{margin:0}
+.featured-media-panel[hidden]{display:none}
 
 /* Phones: keep the brand visible, tabs reachable, fields from zooming, and floating help out of the way. */
 @media(max-width:800px){

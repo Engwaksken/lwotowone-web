@@ -6,7 +6,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Optional hero (pages) and featured (courses) media: a picture or a video, with an optional video poster.
+ * Optional hero (pages) and featured (courses) media: an uploaded picture or video (with an optional poster),
+ * or a YouTube/Vimeo link (type 'link', path holds the link).
  * Files live on the public disk under pages/ or courses/. Videos go through VideoUpload (FFmpeg when installed).
  */
 class FeaturedMedia
@@ -24,6 +25,8 @@ class FeaturedMedia
         'poster.max' => 'The video poster must be 5 MB or smaller.',
         'poster.mimetypes' => 'Upload the video poster as a JPG, PNG or WebP picture.',
         'poster.extensions' => 'Upload the video poster as a JPG, PNG or WebP picture.',
+        'media_url.max' => 'The video link must be 255 characters or fewer.',
+        'media_source.in' => 'Choose no media, a picture, a video or a video link.',
     ];
 
     private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
@@ -90,18 +93,25 @@ class FeaturedMedia
         return $path ? Storage::disk(self::DISK)->url($path) : null;
     }
 
-    /** Template data for a page or course record. Keys that do not apply to the module are null. */
+    /** Template data for a page or course record. Keys that do not apply to the module are null. A video link gives its embed URL. */
     public static function urls(?object $record, ?string $module): array
     {
-        $hero = $module === 'pages';
-        $featured = $module === 'courses';
+        $data = ['hero_media_url' => null, 'hero_poster_url' => null, 'featured_media_url' => null, 'featured_poster_url' => null];
+        if (!$record || !self::supports((string) $module)) {
+            return $data;
+        }
+        $columns = self::COLUMNS[$module];
+        $prefix = $module === 'pages' ? 'hero' : 'featured';
+        $data[$prefix.'_media_url'] = self::mediaUrl($record->{$columns['path']} ?? null, $record->{$columns['type']} ?? null);
+        $data[$prefix.'_poster_url'] = ($record->{$columns['type']} ?? null) === 'link' ? null : self::url($record->{$columns['poster']} ?? null);
 
-        return [
-            'hero_media_url' => $hero ? self::url($record->hero_media_path ?? null) : null,
-            'hero_poster_url' => $hero ? self::url($record->hero_poster_path ?? null) : null,
-            'featured_media_url' => $featured ? self::url($record->featured_media_path ?? null) : null,
-            'featured_poster_url' => $featured ? self::url($record->featured_poster_path ?? null) : null,
-        ];
+        return $data;
+    }
+
+    /** URL to show for stored media: the public file URL, or the embed URL for a video link. */
+    public static function mediaUrl(?string $path, ?string $type): ?string
+    {
+        return $type === 'link' ? VideoEmbed::url($path) : self::url($path);
     }
 
     /** Removes the media and poster files a record points at. */
