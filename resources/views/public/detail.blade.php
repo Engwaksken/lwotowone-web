@@ -25,8 +25,46 @@
             <div class="course-hero-actions">@include('public.detail-actions')</div>
         </div>
     </section>
-    @if($featuredType==='link')@include('partials.featured-media',['url'=>$featured_media_url??null,'type'=>'link','alt'=>$record->featured_alt??null])@endif
-    @if(!empty($record->body??$record->description??null))<div class="prose course-body">{{ $record->body??$record->description }}</div>@endif
+    @php
+        // One item per line; bullets or numbers typed at the start of a line are dropped.
+        $courseLines=fn($text)=>array_values(array_filter(array_map(fn($line)=>trim(preg_replace('/^\s*(?:[-•*–]|\d+[.)])\s*/u','',$line)),preg_split('/\R/u',(string)$text)),'strlen'));
+        $outcomes=$courseLines($record->outcomes??'');
+        $requirements=$courseLines($record->requirements??'');
+        $about=trim((string)($record->description??''));
+        $audience=trim((string)($record->audience??''));
+    @endphp
+    <div class="course-layout">
+        <div class="course-main">
+            @if($featuredType==='link')@include('partials.featured-media',['url'=>$featured_media_url??null,'type'=>'link','alt'=>$record->featured_alt??null])@endif
+            @if($about!=='')
+                <section class="course-section" aria-labelledby="course-about"><h2 id="course-about">About this course</h2><div class="prose">{{ $about }}</div></section>
+            @endif
+            @if($outcomes)
+                <section class="course-section" aria-labelledby="course-outcomes"><h2 id="course-outcomes">What you’ll be able to do</h2>
+                    <ul class="course-outcomes">@foreach($outcomes as $outcome)<li><i class="fas fa-check" aria-hidden="true"></i><span>{{ $outcome }}</span></li>@endforeach</ul>
+                </section>
+            @endif
+            @if($audience!=='')
+                <section class="course-section" aria-labelledby="course-audience"><h2 id="course-audience">Who this course is for</h2><div class="prose">{{ $audience }}</div></section>
+            @endif
+            @if($requirements)
+                <section class="course-section" aria-labelledby="course-requirements"><h2 id="course-requirements">What you’ll need</h2>
+                    <ul class="course-requirements">@foreach($requirements as $item)<li>{{ $item }}</li>@endforeach</ul>
+                </section>
+            @endif
+        </div>
+        <section class="course-glance" aria-labelledby="course-glance-title">
+            <h2 id="course-glance-title">Course at a glance</h2>
+            <dl>
+                @if(!empty($record->level))<div><dt>Level</dt><dd>{{ $record->level }}</dd></div>@endif
+                @if(!empty($record->duration_hours))<div><dt>Duration</dt><dd>{{ $record->duration_hours }} {{ (float)$record->duration_hours===1.0?'hour':'hours' }}</dd></div>@endif
+                @if(!empty($programme))<div><dt>Programme</dt><dd><a href="/programs/{{ $programme->id }}">{{ $programme->title }}</a></dd></div>@endif
+                @if(!empty($prerequisite))<div><dt>Complete first</dt><dd><a href="/courses/{{ $prerequisite->id }}">{{ $prerequisite->title }}</a></dd></div>@endif
+                @if(!empty($certificate))<div><dt>Certificate</dt><dd>Awarded when you complete the course</dd></div>@endif
+            </dl>
+            <div class="course-glance-actions">@include('public.detail-actions')</div>
+        </section>
+    </div>
 @else
 <a href="/{{ $type }}">Back to {{ $type }}</a><h1>{{ $record->title }}</h1>@if(isset($record->summary))<p>{{ $record->summary }}</p>@endif<div class="prose">{{ $record->body??$record->description??'' }}</div>@if(isset($record->deadline))<p>Apply by {{ \Carbon\Carbon::parse($record->deadline)->format('d M Y') }}</p>@endif @if(isset($record->starts_at))<p>{{ $record->starts_at }} to {{ $record->ends_at }} · {{ $record->location }}</p>@endif
 @include('public.detail-actions')

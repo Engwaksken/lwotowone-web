@@ -393,3 +393,23 @@ main>.course-hero:first-child{margin-top:-40px}
 .course-hero-toggle[hidden]{display:none}
 .course-body{margin-top:8px}
 @media(max-width:760px){.course-hero{min-height:clamp(300px,62vh,480px)}main>.course-hero:first-child{margin-top:-24px}}
+
+/* Course page sections beside an "at a glance" card. */
+.course-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:clamp(24px,4vw,56px);align-items:start;max-width:1600px;margin:0 auto 48px}
+.course-main>:first-child{margin-top:0}
+.course-section{margin:0 0 36px}
+.course-section h2{margin:0 0 12px;font-size:clamp(22px,2.4vw,28px)}
+.course-section .prose{max-width:760px}
+.course-outcomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 24px;margin:0;padding:20px 24px;list-style:none;border:1px solid var(--line);border-radius:14px;background:#fff}
+.course-outcomes li{display:flex;gap:12px;align-items:flex-start;line-height:1.45}
+.course-outcomes i{flex:none;margin-top:3px;color:var(--green)}
+.course-requirements{margin:0;padding-left:22px;line-height:1.7}
+.course-glance{position:sticky;top:24px;padding:24px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.course-glance h2{margin:0 0 14px;font-size:20px}
+.course-glance dl{margin:0 0 20px}
+.course-glance dl>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.course-glance dt{color:var(--muted);font-size:14px}
+.course-glance dd{margin:0;font-weight:700;text-align:right}
+.course-glance-actions .button{display:block;text-align:center}
+.course-main .featured-media{margin:0 0 32px;max-width:none}
+@media(max-width:900px){.course-layout{grid-template-columns:1fr}.course-glance{position:static;order:-1}}

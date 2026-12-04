@@ -6,9 +6,17 @@
 @php
     $languageFields=['lessons'=>['title','title_lg','body_lg','content_body_lg'],'assignments'=>['title','instructions','title_lg','instructions_lg'],'resources'=>['title','description','title_lg','description_lg','content_body_lg']][$module]??[];
     $fieldLanguage=in_array($field,$languageFields,true)?(str_ends_with($field,'_lg')?'lg':'en'):null;
+    // Course page sections get their own labels and guidance; list fields take one item per line.
+    $courseFields=[
+        'description'=>['About this course','A fuller description shown on the course page under “About this course”.',null],
+        'outcomes'=>['What learners will be able to do','One outcome per line, e.g. “Price your products for profit”. Shown as a checklist.','One outcome per line'],
+        'audience'=>['Who this course is for','Describe the learners this course suits.',null],
+        'requirements'=>['What learners need','One item per line, e.g. “A mobile phone” or “Basic reading in English”.','One item per line'],
+    ];
+    [$customLabel,$fieldHelp,$placeholder]=$module==='courses'&&isset($courseFields[$field])?$courseFields[$field]:[null,null,null];
 @endphp
 <div class="field" @if($fieldLanguage) data-lesson-language-field="{{ $fieldLanguage }}" @endif>
-    <label for="{{ $formId }}-{{ $field }}">{{ $fieldLanguage==='en'?\App\Services\RecordPresentation::label($field).' (English)':\App\Services\RecordPresentation::label($field) }} {{ $optional&&!$fieldLanguage?'(optional)':'' }}</label>
+    <label for="{{ $formId }}-{{ $field }}">{{ $customLabel ?? '' }}@if(!$customLabel){{ $fieldLanguage==='en'?\App\Services\RecordPresentation::label($field).' (English)':\App\Services\RecordPresentation::label($field) }}@endif {{ $optional&&!$fieldLanguage?'(optional)':'' }}</label>
     @if($module==='users'&&$field==='role'&&($participantsOnly??false))
         <input type="hidden" id="{{ $formId }}-{{ $field }}" name="{{ $field }}" value="participant">
         <span class="muted">New accounts from this page are created as participants.</span>
@@ -20,7 +28,8 @@
             @endforeach
         </select>
     @elseif($type==='textarea')
-        <textarea id="{{ $formId }}-{{ $field }}" name="{{ $field }}" @required(!$optional)>{{ $value }}</textarea>
+        <textarea id="{{ $formId }}-{{ $field }}" name="{{ $field }}" @required(!$optional) @if($placeholder)placeholder="{{ $placeholder }}"@endif @if($fieldHelp)aria-describedby="{{ $formId }}-{{ $field }}-help"@endif>{{ $value }}</textarea>
+        @if($fieldHelp)<small id="{{ $formId }}-{{ $field }}-help">{{ $fieldHelp }}</small>@endif
     @else
         @php
             $htmlType=match($type){'number','money'=>'number','datetime'=>'datetime-local','date'=>'date','email'=>'email','password'=>'password','url'=>'url','file'=>'file',default=>'text'};
