@@ -161,7 +161,7 @@ class CmsController extends Controller {
     $formattedContent=in_array($module,['lessons','resources'],true)&&$r->exists('content_format');
     if($formattedContent){unset($rules['body'],$rules['video_url'],$rules['file']);}
      $d=$r->validate($rules);
-     $courseImage=$module==='courses'?$r->validate(['image'=>\App\Services\CourseImage::RULES,'remove_image'=>'nullable|boolean'],['image.max'=>'The course image must be 4 MB or smaller.','image.extensions'=>'Upload the course image as a JPG, PNG or WebP file.','image.mimetypes'=>'Upload the course image as a JPG, PNG or WebP file.']):[];
+     $courseImage=$module==='courses'?$r->validate(['image'=>\App\Services\CourseImage::RULES,'remove_image'=>'nullable|boolean'],['image.max'=>'The course image must be 20 MB or smaller.','image.uploaded'=>'The course image could not be uploaded. It may be larger than the server accepts; try a smaller picture.','image.extensions'=>'Upload the course image as a JPG, PNG or WebP file.','image.mimetypes'=>'Upload the course image as a JPG, PNG or WebP file.']):[];
      if($module==='users'&&!$id&&$r->query('role')==='participant')$d['role']='participant';
      $attachmentFiles=$r->validate(['attachments'=>'nullable|array|max:10','attachments.*'=>'file|mimes:pdf,txt,jpg,jpeg,png,webp,mp4,webm,ogg,ogv,mov,m4v,mp3,wav,m4a,aac,flac|max:'.\App\Services\UploadLimit::fileKilobytes()])['attachments']??[];
     if($languageFields)$d['content_language']=$lessonLanguage;

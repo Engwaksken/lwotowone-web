@@ -113,6 +113,20 @@ class FeaturedMediaTest extends TestCase
             ->assertViewHas('featured_poster_url', null);
     }
 
+    public function test_large_hero_pictures_and_posters_are_resized(): void
+    {
+        $this->actingAs($this->admin());
+        $page = $this->page(['media_source' => 'image', 'media' => UploadedFile::fake()->image('wide.jpg', 2400, 1350)->size(12000)]);
+        $this->post('/admin/pages', $page)->assertSessionHasNoErrors();
+        $path = DB::table('pages')->where('slug', $page['slug'])->value('hero_media_path');
+        $this->assertSame([1600, 900], array_slice(getimagesize(Storage::disk('featured')->path($path)), 0, 2));
+
+        $this->post('/admin/courses', $this->course(['media_source' => 'video', 'media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('poster.png', 2000, 2000)]))->assertSessionHasNoErrors();
+        $poster = DB::table('courses')->value('featured_poster_path');
+        $this->assertStringEndsWith('.webp', $poster);
+        $this->assertSame([1600, 1600], array_slice(getimagesize(Storage::disk('featured')->path($poster)), 0, 2));
+    }
+
     public function test_a_poster_sent_with_a_picture_is_ignored(): void
     {
         $page = $this->page(['media' => UploadedFile::fake()->image('hero.png', 800, 600), 'poster' => UploadedFile::fake()->image('poster.png', 800, 600)]);
@@ -130,7 +144,7 @@ class FeaturedMediaTest extends TestCase
         $this->actingAs($admin);
 
         $this->post('/admin/pages', $this->page(['media' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')]))->assertSessionHasErrors('media');
-        $this->post('/admin/pages', $this->page(['media' => UploadedFile::fake()->image('huge.jpg')->size(5121)]))->assertSessionHasErrors('media');
+        $this->post('/admin/pages', $this->page(['media' => UploadedFile::fake()->image('huge.jpg')->size(20481)]))->assertSessionHasErrors('media');
         $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('long.mp4', 51201, 'video/mp4')]))->assertSessionHasErrors('media');
         $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('clip.mov', 100, 'video/quicktime')]))->assertSessionHasErrors('media');
         $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->image('ok.jpg')->size(5120), 'poster' => UploadedFile::fake()->create('poster.gif', 10, 'image/gif')]))->assertSessionHasNoErrors();
@@ -140,7 +154,7 @@ class FeaturedMediaTest extends TestCase
     {
         $this->actingAs($this->admin());
         $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->create('poster.pdf', 10, 'application/pdf')]))->assertSessionHasErrors('poster');
-        $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('big.png')->size(5121)]))->assertSessionHasErrors('poster');
+        $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('big.png')->size(20481)]))->assertSessionHasErrors('poster');
     }
 
     public function test_rejected_uploads_write_no_files_and_no_rows(): void

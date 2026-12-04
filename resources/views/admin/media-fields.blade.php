@@ -10,8 +10,8 @@
     <div class="field course-image-field">
         <label for="{{ $mediaFormId }}-course-image">Course image <span class="optional">(optional)</span></label>
         @if($record?->image_path)<img class="course-image-preview" src="{{ $record->image_path }}" alt="Current image for {{ $record->title }}"><label class="check-label"><input type="checkbox" name="remove_image" value="1"> Remove this image</label>@endif
-        <input id="{{ $mediaFormId }}-course-image" type="file" name="image" accept="image/png,image/jpeg,image/webp" @if($imageError) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-course-image-error" @endif>
-        <small>JPG, PNG or WebP, up to 4 MB. A wide picture (about 16:9) looks best on course cards.@if($record?->image_path) Uploading a new image replaces the current one.@endif</small>
+        <input id="{{ $mediaFormId }}-course-image" type="file" name="image" data-shrink-image accept="image/png,image/jpeg,image/webp" @if($imageError) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-course-image-error" @endif>
+        <small>JPG, PNG or WebP. Large photos are resized automatically. A wide picture (about 16:9) looks best on course cards.@if($record?->image_path) Uploading a new image replaces the current one.@endif</small>
         @if($imageError)<p class="field-error" id="{{ $mediaFormId }}-course-image-error" role="alert">{{ $imageError }}</p>@endif
     </div>
 @endif
@@ -53,15 +53,15 @@
     </div>
     <div class="field featured-media-panel" data-featured-panel="image video">
         <label for="{{ $mediaFormId }}-media" data-featured-upload-label>Upload a picture or video</label>
-        <input id="{{ $mediaFormId }}-media" type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" @if($mediaErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-media-error" @endif>
-        <small data-featured-upload-help>A JPG, PNG or WebP picture up to 5 MB, or an MP4 or WebM video up to 50 MB.@if($featuredPath&&$featuredType!=='link') Leave empty to keep the current file.@endif</small>
+        <input id="{{ $mediaFormId }}-media" type="file" name="media" data-shrink-image accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" @if($mediaErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-media-error" @endif>
+        <small data-featured-upload-help>A JPG, PNG or WebP picture (large photos are resized automatically), or an MP4 or WebM video up to 50 MB.@if($featuredPath&&$featuredType!=='link') Leave empty to keep the current file.@endif</small>
         @if($mediaErrorText)<p class="field-error" id="{{ $mediaFormId }}-media-error" role="alert">{{ $mediaErrorText }}</p>@endif
     </div>
     <div class="field featured-media-panel" data-featured-panel="video">
         <label for="{{ $mediaFormId }}-poster">Video poster image <span class="optional">(optional)</span></label>
         @if($featuredPoster&&$featuredType==='video')<img class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPoster) }}" alt="Current poster image">@endif
-        <input id="{{ $mediaFormId }}-poster" type="file" name="poster" accept="image/png,image/jpeg,image/webp" @if($posterErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-poster-error" @endif>
-        <small>Shown before the video starts. JPG, PNG or WebP, up to 5 MB.</small>
+        <input id="{{ $mediaFormId }}-poster" type="file" name="poster" data-shrink-image accept="image/png,image/jpeg,image/webp" @if($posterErrorText) aria-invalid="true" aria-describedby="{{ $mediaFormId }}-poster-error" @endif>
+        <small>Shown before the video starts. JPG, PNG or WebP; large photos are resized automatically.</small>
         @if($posterErrorText)<p class="field-error" id="{{ $mediaFormId }}-poster-error" role="alert">{{ $posterErrorText }}</p>@endif
     </div>
     <div class="field featured-media-panel" data-featured-panel="link">

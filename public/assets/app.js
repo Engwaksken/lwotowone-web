@@ -695,6 +695,9 @@ document.querySelectorAll('form[data-upload-progress]').forEach(form=>{
     const bar=status.querySelector('progress');
     const message=status.querySelector('span');
     form.addEventListener('submit',event=>{
+        // Wait for any picture still being resized, then submit again with the smaller file.
+        const shrinking=[...form.querySelectorAll('input[type="file"]')].map(input=>imageShrinkJobs.get(input)).filter(Boolean);
+        if(shrinking.length){event.preventDefault();status.hidden=false;bar.value=0;message.textContent='Preparing picture…';Promise.allSettled(shrinking).then(()=>form.requestSubmit(event.submitter||undefined));return;}
         const files=[...form.querySelectorAll('input[type="file"]:not(:disabled)')].flatMap(input=>[...(input.files||[])]);
         if(!files.length)return;
         event.preventDefault();
@@ -785,7 +788,7 @@ document.querySelectorAll('[data-featured-media]').forEach(group=>{
     const label=form.querySelector('[data-featured-upload-label]'),help=form.querySelector('[data-featured-upload-help]'),file=form.querySelector('input[type="file"][name="media"]');
     const keep=group.dataset.savedSource;
     const uploads={
-        image:{label:'Upload a picture',accept:'image/jpeg,image/png,image/webp',help:'JPG, PNG or WebP, up to 5 MB.'},
+        image:{label:'Upload a picture',accept:'image/jpeg,image/png,image/webp',help:'JPG, PNG or WebP. Large photos are resized automatically.'},
         video:{label:'Upload a video',accept:'video/mp4,video/webm',help:'MP4 or WebM, up to 50 MB.'},
     };
     const update=()=>{
@@ -805,4 +808,35 @@ document.querySelectorAll('[data-featured-media]').forEach(group=>{
         const link=form.querySelector('input[name="media_url"]');if(link)link.required=source==='link';
     };
     radios.forEach(radio=>radio.addEventListener('change',update));update();
+});
+// Large photos are resized in the browser before upload, so they fit the server's upload limit and upload quickly.
+// The server resizes again if this is skipped (older browsers, no JavaScript).
+const imageShrinkJobs=new WeakMap();
+const shrinkPicture=async input=>{
+    const file=input.files?.[0];
+    if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)||!window.createImageBitmap||!window.DataTransfer)return;
+    const maxEdge=1600,smallBytes=1.5*1024*1024;
+    let bitmap;
+    try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});}catch(error){return;}
+    try{
+        const scale=Math.min(1,maxEdge/Math.max(bitmap.width,bitmap.height));
+        if(scale===1&&file.size<=smallBytes)return;
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const type=file.type==='image/jpeg'?'image/jpeg':'image/webp';
+        const context=canvas.getContext('2d');
+        context.imageSmoothingQuality='high';context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,type,0.85));
+        // Keep the original if the browser cannot write this format or the result is not smaller.
+        if(!blob||blob.type!==type||blob.size>=file.size||input.files?.[0]!==file)return;
+        const name=file.name.replace(/\.[^.]+$/,'')+(type==='image/jpeg'?'.jpg':'.webp');
+        const transfer=new DataTransfer();transfer.items.add(new File([blob],name,{type,lastModified:Date.now()}));
+        input.files=transfer.files;
+    }finally{bitmap.close?.();}
+};
+document.addEventListener('change',event=>{
+    const input=event.target;
+    if(!(input instanceof HTMLInputElement)||input.type!=='file'||!input.matches('[data-shrink-image]'))return;
+    const job=shrinkPicture(input).catch(()=>{}).finally(()=>{if(imageShrinkJobs.get(input)===job)imageShrinkJobs.delete(input);});
+    imageShrinkJobs.set(input,job);
 });

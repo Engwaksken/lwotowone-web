@@ -13,16 +13,16 @@ use Illuminate\Support\Facades\Storage;
 class FeaturedMedia
 {
     public const DISK = 'featured';
-    public const IMAGE_MAX_KB = 5120;
+    public const IMAGE_MAX_KB = ImageShrink::MAX_UPLOAD_KB;
     public const VIDEO_MAX_KB = 51200;
 
-    public const POSTER_RULES = ['nullable', 'file', 'mimetypes:image/png,image/jpeg,image/webp', 'extensions:png,jpg,jpeg,webp', 'max:5120'];
+    public const POSTER_RULES = ['nullable', 'file', 'mimetypes:image/png,image/jpeg,image/webp', 'extensions:png,jpg,jpeg,webp', 'max:'.ImageShrink::MAX_UPLOAD_KB];
 
     public const MESSAGES = [
-        'media.max' => 'Upload a picture of 5 MB or smaller, or a video of 50 MB or smaller.',
+        'media.max' => 'Upload a picture of 20 MB or smaller, or a video of 50 MB or smaller.',
         'media.mimetypes' => 'Upload a JPG, PNG or WebP picture, or an MP4 or WebM video.',
         'media.extensions' => 'Upload a JPG, PNG or WebP picture, or an MP4 or WebM video.',
-        'poster.max' => 'The video poster must be 5 MB or smaller.',
+        'poster.max' => 'The video poster must be 20 MB or smaller.',
         'poster.mimetypes' => 'Upload the video poster as a JPG, PNG or WebP picture.',
         'poster.extensions' => 'Upload the video poster as a JPG, PNG or WebP picture.',
         'media_url.max' => 'The video link must be 255 characters or fewer.',
@@ -154,9 +154,14 @@ class FeaturedMedia
         return false;
     }
 
-    private static function put(UploadedFile $file, string $folder): string
+    private static function put(UploadedFile $original, string $folder): string
     {
-        $path = $file->store($folder, self::DISK);
+        $file = ImageShrink::apply($original);
+        try {
+            $path = $file->store($folder, self::DISK);
+        } finally {
+            ImageShrink::discard($file, $original);
+        }
         if (!is_string($path) || $path === '') {
             throw new \RuntimeException('The featured media file could not be saved.');
         }

@@ -72,8 +72,32 @@ class CourseImageTest extends TestCase
     {
         $this->actingAs($this->user('admin'));
         $this->post('/admin/courses',$this->course()+['image'=>UploadedFile::fake()->create('notes.pdf',10,'application/pdf')])->assertSessionHasErrors('image');
-        $this->post('/admin/courses',$this->course()+['image'=>UploadedFile::fake()->image('huge.jpg')->size(5000)])->assertSessionHasErrors('image');
+        $this->post('/admin/courses',$this->course()+['image'=>UploadedFile::fake()->image('huge.jpg')->size(20481)])->assertSessionHasErrors('image');
         $this->assertDatabaseCount('courses',0);
+    }
+
+    public function test_a_large_photo_is_resized_before_it_is_saved(): void
+    {
+        $this->actingAs($this->user('admin'));
+        // A photo over the old 4 MB limit is accepted and made web-sized.
+        $this->post('/admin/courses',$this->course()+['image'=>UploadedFile::fake()->image('phone.jpg',2000,1500)->size(9000)])->assertSessionHasNoErrors();
+        $path=$this->path();
+        $this->assertMatchesRegularExpression('#^/course-images/course-[0-9a-f]{16}\.jpg$#',$path);
+        [$width,$height]=getimagesize(public_path(ltrim($path,'/')));
+        $this->assertSame([1600,1200],[$width,$height]);
+
+        // A large PNG becomes a WebP of the same shape.
+        $id=DB::table('courses')->value('id');
+        $this->put("/admin/courses/$id",$this->course()+['image'=>UploadedFile::fake()->image('poster.png',1800,2400)])->assertSessionHasNoErrors();
+        $png=$this->path();
+        $this->assertStringEndsWith('.webp',$png);
+        $this->assertSame([1200,1600],array_slice(getimagesize(public_path(ltrim($png,'/'))),0,2));
+
+        // A picture that is already web-sized is kept as it is.
+        $this->put("/admin/courses/$id",$this->course()+['image'=>UploadedFile::fake()->image('small.png',800,450)])->assertSessionHasNoErrors();
+        $small=$this->path();
+        $this->assertStringEndsWith('.png',$small);
+        $this->assertSame([800,450],array_slice(getimagesize(public_path(ltrim($small,'/'))),0,2));
     }
 
     public function test_learners_and_the_app_see_the_course_image(): void
