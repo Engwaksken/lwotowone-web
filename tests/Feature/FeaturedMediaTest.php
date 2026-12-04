@@ -354,6 +354,28 @@ class FeaturedMediaTest extends TestCase
             ->assertSee('<img src="'.e(Storage::disk('featured')->url($path)).'" alt="Learners at work"', false);
     }
 
+    public function test_the_course_page_shows_a_full_width_banner_with_the_title_over_the_media(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/courses', $this->course(['title' => 'Marketing, Selling and Branding', 'level' => 'Beginner', 'duration_hours' => 6,
+            'media_source' => 'image', 'media' => UploadedFile::fake()->image('market.jpg', 1600, 900), 'media_alt' => 'Traders at a market stall']))->assertSessionHasNoErrors();
+        $course = DB::table('courses')->first();
+        auth()->logout();
+
+        $this->get('/courses/'.$course->id)->assertOk()
+            ->assertSeeInOrder(['class="course-hero has-media"', 'src="'.e(Storage::disk('featured')->url($course->featured_media_path)).'" class="course-hero-media" alt="Traders at a market stall"',
+                'Beginner · 6 hours', '<h1 id="course-title">Marketing, Selling and Branding</h1>', 'Learn to sew', 'Join and enroll'], false);
+
+        // Without featured media the course image fills the banner; with neither, the banner is plain.
+        DB::table('courses')->where('id', $course->id)->update(['featured_media_path' => null, 'featured_media_type' => null, 'image_path' => '/course-images/cover.jpg']);
+        $this->get('/courses/'.$course->id)->assertSee('<img src="/course-images/cover.jpg" class="course-hero-media" alt=""', false);
+        DB::table('courses')->where('id', $course->id)->update(['image_path' => null]);
+        $this->get('/courses/'.$course->id)->assertSee('class="course-hero"', false)->assertDontSee('course-hero-media', false);
+
+        // A video link cannot sit behind the title, so it plays below the banner.
+        DB::table('courses')->where('id', $course->id)->update(['featured_media_type' => 'link', 'featured_media_path' => 'https://youtu.be/dQw4w9WgXcQ']);
+        $this->get('/courses/'.$course->id)->assertSeeInOrder(['<h1 id="course-title">', 'youtube-nocookie.com/embed/dQw4w9WgXcQ'], false);
+    }
+
     public function test_a_vimeo_link_is_embedded_on_the_course_page(): void
     {
         $this->actingAs($this->admin())->post('/admin/courses', $this->course(['media_source' => 'link', 'media_url' => 'https://vimeo.com/76979871']))->assertSessionHasNoErrors();

@@ -840,3 +840,14 @@ document.addEventListener('change',event=>{
     const job=shrinkPicture(input).catch(()=>{}).finally(()=>{if(imageShrinkJobs.get(input)===job)imageShrinkJobs.delete(input);});
     imageShrinkJobs.set(input,job);
 });
+// Course banner video plays silently on a loop, with a pause button; it stays still for people who prefer reduced motion.
+document.querySelectorAll('[data-hero-video]').forEach(video=>{
+    const toggle=video.parentElement.querySelector('[data-hero-video-toggle]');
+    const label=toggle?.querySelector('span'),icon=toggle?.querySelector('i');
+    const show=()=>{if(!toggle)return;const paused=video.paused;label.textContent=paused?'Play video':'Pause video';icon.className=paused?'fas fa-play':'fas fa-pause';};
+    video.addEventListener('play',show);video.addEventListener('pause',show);
+    toggle?.addEventListener('click',()=>{if(video.paused)video.play().catch(()=>{});else video.pause();});
+    if(toggle)toggle.hidden=false;
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(show);
+    show();
+});
