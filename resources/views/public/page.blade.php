@@ -1,6 +1,6 @@
 @extends('layout')
 @section('title',$page->title.' | Lwotowone Enterprises Ltd')
-@section('description',$page->meta_description)
+@if(filled($page->meta_description ?? null))@section('description',$page->meta_description)@endif
 @section('content')
 @if($page->slug==='about')
     <section class="about-hero">
@@ -8,6 +8,7 @@
         <h1>Practical learning can open up new possibilities.</h1>
         <p class="about-lead">Lwotowone Enterprises Ltd is a Ugandan enterprise working with young people and communities to build useful skills, explore enterprise and create sustainable livelihoods.</p>
     </section>
+    @include('partials.featured-media',['url'=>$hero_media_url??null,'type'=>$page->hero_media_type??null,'poster'=>$hero_poster_url??null,'alt'=>$page->hero_alt??null])
     <div class="about-story-layout">
         <article class="about-story panel">
             <span class="eyebrow">Who we are</span>
@@ -37,6 +38,7 @@
             <h1>{{ $page->title }}</h1>
             @if(!empty($page->updated_at))<p class="content-page-meta">Last updated {{ \Carbon\Carbon::parse($page->updated_at)->format('j F Y') }}</p>@endif
         </div>
+        @include('partials.featured-media',['url'=>$hero_media_url??null,'type'=>$page->hero_media_type??null,'poster'=>$hero_poster_url??null,'alt'=>$page->hero_alt??null])
         <div class="prose page-content">{{ $page->body }}</div>
         @if($legal)<p class="content-page-footer">Questions about this page? <a href="/contact">Contact us</a>.</p>@endif
     </article>

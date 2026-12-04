@@ -343,6 +343,8 @@ html.theme-high-contrast .site-sidebar .sidebar-nav a,html.theme-high-contrast .
 .course-card-image{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:12px;background:var(--brand-soft)}
 .course-detail-image{display:block;width:100%;max-width:880px;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:8px 0 20px}
 .course-image-preview{display:block;width:240px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:4px 0 8px;border:1px solid var(--border)}
+.featured-media{margin:8px auto 24px;max-width:880px}
+.featured-media img,.featured-media video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:var(--surface)}
 
 /* Phones: keep the brand visible, tabs reachable, fields from zooming, and floating help out of the way. */
 @media(max-width:800px){

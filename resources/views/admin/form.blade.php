@@ -15,6 +15,33 @@
                 @error('image')<p class="field-error" id="course-image-error" role="alert">{{ $message }}</p>@enderror
             </div>
         @endif
+        @if(\App\Services\FeaturedMedia::supports($module))
+            @php $featured=\App\Services\FeaturedMedia::columns($module); $featuredPath=$record?->{$featured['path']}; $featuredType=$record?->{$featured['type']}; $featuredPoster=$record?->{$featured['poster']}; $featuredAlt=$record?->{$featured['alt']}; @endphp
+            <div class="field featured-media-field">
+                <label for="{{ $module }}-media">{{ $module==='pages'?'Hero media':'Featured media' }} <span class="optional">(optional)</span></label>
+                @if($featuredPath)
+                    @if($featuredType==='video')<video class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPath) }}" @if($featuredPoster)poster="{{ \App\Services\FeaturedMedia::url($featuredPoster) }}"@endif controls preload="metadata"></video>
+                    @else<img class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPath) }}" alt="{{ $featuredAlt ?: 'Current featured picture' }}">@endif
+                    <label class="check-label"><input type="checkbox" name="remove_media" value="1"> Remove this media</label>
+                @endif
+                <input id="{{ $module }}-media" type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" @error('media') aria-invalid="true" aria-describedby="{{ $module }}-media-error" @enderror>
+                <small>A JPG, PNG or WebP picture up to 5 MB, or an MP4 or WebM video up to 50 MB.@if($featuredPath) Uploading new media replaces the current one.@endif</small>
+                @error('media')<p class="field-error" id="{{ $module }}-media-error" role="alert">{{ $message }}</p>@enderror
+            </div>
+            <div class="field">
+                <label for="{{ $module }}-poster">Video poster image <span class="optional">(optional)</span></label>
+                @if($featuredPoster&&$featuredType==='video')<img class="course-image-preview" src="{{ \App\Services\FeaturedMedia::url($featuredPoster) }}" alt="Current poster image">@endif
+                <input id="{{ $module }}-poster" type="file" name="poster" accept="image/png,image/jpeg,image/webp" @error('poster') aria-invalid="true" aria-describedby="{{ $module }}-poster-error" @enderror>
+                <small>Shown before a video starts. Used only with video media, up to 5 MB. Ignored for pictures.</small>
+                @error('poster')<p class="field-error" id="{{ $module }}-poster-error" role="alert">{{ $message }}</p>@enderror
+            </div>
+            <div class="field">
+                <label for="{{ $module }}-media-alt">Alt text <span class="optional">(optional)</span></label>
+                <input id="{{ $module }}-media-alt" type="text" name="media_alt" maxlength="255" value="{{ old('media_alt', $featuredAlt) }}">
+                <small>Describes the picture or video for screen readers. Leave blank if the media is decorative.</small>
+                @error('media_alt')<p class="field-error" role="alert">{{ $message }}</p>@enderror
+            </div>
+        @endif
         @if(in_array($module,['lessons','assignments']))
             <div class="field"><label for="record-attachments">Additional files (up to 10)</label><input id="record-attachments" type="file" name="attachments[]" multiple accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,.mp4,.webm,.ogg,.ogv,.mov,.m4v,.mp3,.wav,.m4a,.aac,.flac"><small>Each file can be up to {{ \App\Services\UploadLimit::fileMegabytes() }} MB. Existing files remain attached when you edit.</small></div>
         @endif

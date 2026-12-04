@@ -191,18 +191,18 @@ class CmsController extends Controller {
    if($overlap)return back()->withInput()->withErrors(['starts_at'=>'This overlaps another mentorship slot.']);
    if($id&&DB::table('bookings')->where('slot_id',$id)->exists())return back()->withErrors(['starts_at'=>'A booked session cannot be edited. Review the booking instead.']);
   }
-  $oldFile=$record->file_path;$newFile=null;
+  $featuredPlan=\App\Services\FeaturedMedia::supports($module)?$this->featuredMediaPlan($r,$module,$record):null;$oldFile=$record->file_path;$newFile=null;
   // Course cover image: a new upload replaces the old one; "remove" clears it.
   $oldImage=$module==='courses'?$record->image_path:null;$newImage=null;
   if(!empty($courseImage['image']))$record->image_path=$newImage=\App\Services\CourseImage::store($courseImage['image']);
   elseif(!empty($courseImage['remove_image']))$record->image_path=null;
    if(isset($d['file'])){$d['file_path']=$newFile=\App\Services\VideoUpload::store($d['file'],$module==='lessons'?'lessons':'resources','local');unset($d['file']);}
-  try{DB::transaction(function()use($record,$d,$assignmentChange,$assignmentIds,$leadId,$r,$module,$id){
+  $featured=$featuredPlan?$this->applyFeaturedMedia($featuredPlan,$record,$module):null;try{DB::transaction(function()use($record,$d,$assignmentChange,$assignmentIds,$leadId,$r,$module,$id){
    $record->fill($d)->save();
    if($assignmentChange)\App\Models\InstructorAssignments::sync($record,$assignmentIds,$leadId);
    DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'module'=>$module,'action'=>$id?'update':'create','record_id'=>$record->id,'created_at'=>now(),'updated_at'=>now()]);
-  });}catch(\Throwable $e){if($newFile)\Illuminate\Support\Facades\Storage::disk('local')->delete($newFile);\App\Services\CourseImage::delete($newImage);throw $e;}
-   if($oldImage&&$oldImage!==$record->image_path)\App\Services\CourseImage::delete($oldImage);
+  });}catch(\Throwable $e){if($newFile)\Illuminate\Support\Facades\Storage::disk('local')->delete($newFile);\App\Services\CourseImage::delete($newImage);\App\Services\FeaturedMedia::deleteFiles($featured['new']??[]);throw $e;}
+   if($oldImage&&$oldImage!==$record->image_path)\App\Services\CourseImage::delete($oldImage);if($featured)\App\Services\FeaturedMedia::deleteFiles($featured['old']);
    if($oldFile&&array_key_exists('file_path',$d)&&$oldFile!==$d['file_path'])\Illuminate\Support\Facades\Storage::disk('local')->delete($oldFile);
     if(in_array($module,['lessons','assignments'],true))foreach($attachmentFiles as $attachment)DB::table('learning_attachments')->insert(['entity_type'=>$module==='lessons'?'lesson':'assignment','entity_id'=>$record->id,'file_path'=>\App\Services\VideoUpload::store($attachment,$module,'local'),'original_name'=>mb_substr($attachment->getClientOriginalName(),0,255),'created_at'=>now(),'updated_at'=>now()]);
     if($module==='users'&&$temporaryPassword!==null){
@@ -223,7 +223,7 @@ class CmsController extends Controller {
    catch(\Throwable $e){\Illuminate\Support\Facades\Log::error('User setup email resend failed.', ['user_id'=>$user->id,'exception'=>$e]);$detail=\Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', $e->getMessage())),220);return redirect('/admin/users')->withErrors(['email'=>'The temporary password was reset, but email delivery failed: '.$detail.' Check Email settings and try again.']);}
    return redirect('/admin/users')->with('success','Setup email sent again to '.$user->email.'.');
   }
-  public function delete(Request $r,string $module,string $id){$this->access($r,$module);$record=Catalog::scope(Catalog::query($module),$r->user(),$module)->findOrFail($id);if($module==='users'&&($record->id===$r->user()->id||$record->role==='admin'))return back()->withErrors(['delete'=>'Administrators cannot be deleted here.']);try{$record->delete();}catch(QueryException $e){if(in_array((string)$e->getCode(),['23000','23503']))return back()->withErrors(['delete'=>'This record is in use. Archive it using its status instead.']);throw $e;}if($module==='courses')\App\Services\CourseImage::delete($record->image_path);DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'action'=>'delete','module'=>$module,'record_id'=>$id,'created_at'=>now(),'updated_at'=>now()]);return back()->with('success','Deleted successfully.');}
+  public function delete(Request $r,string $module,string $id){$this->access($r,$module);$record=Catalog::scope(Catalog::query($module),$r->user(),$module)->findOrFail($id);if($module==='users'&&($record->id===$r->user()->id||$record->role==='admin'))return back()->withErrors(['delete'=>'Administrators cannot be deleted here.']);try{$record->delete();}catch(QueryException $e){if(in_array((string)$e->getCode(),['23000','23503']))return back()->withErrors(['delete'=>'This record is in use. Archive it using its status instead.']);throw $e;}if($module==='courses')\App\Services\CourseImage::delete($record->image_path);if(\App\Services\FeaturedMedia::supports($module))\App\Services\FeaturedMedia::purge($module,$record);DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'action'=>'delete','module'=>$module,'record_id'=>$id,'created_at'=>now(),'updated_at'=>now()]);return back()->with('success','Deleted successfully.');}
   public function bulkDelete(Request $r,string $module){
    abort_unless(isset(config('modules')[$module]),404);
    $this->access($r,$module);
@@ -243,7 +243,7 @@ class CmsController extends Controller {
     if(in_array((string)$e->getCode(),['23000','23503']))return back()->withErrors(['record_ids'=>'One or more selected records are in use and cannot be deleted.']);
     throw $e;
    }
-   if($module==='courses')$records->each(fn($record)=>\App\Services\CourseImage::delete($record->image_path));
+   if($module==='courses')$records->each(fn($record)=>\App\Services\CourseImage::delete($record->image_path));if(\App\Services\FeaturedMedia::supports($module))$records->each(fn($record)=>\App\Services\FeaturedMedia::purge($module,$record));
    return redirect('/admin/'.$module)->with('success',count($ids).' record(s) deleted.');
   }
   public function saveEmailSettings(Request $r){
@@ -292,5 +292,42 @@ class CmsController extends Controller {
   DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'module'=>'settings','action'=>'update-free-access','record_id'=>0,'created_at'=>now(),'updated_at'=>now()]);
   return redirect('/admin/site-settings#free-access')->with('success',$ends?($ends->isFuture()?'Free access will end on '.$ends->format('d M Y, H:i').'.':'Free access has ended. Learners now need to pay to continue.'):'Free access is on with no end date.');
  }
+  /** Validates the hero/featured media request for pages (hero_*) and courses (featured_*). Writes nothing. */
+  private function featuredMediaPlan(Request $r,string $module,$record): array {
+   $columns=\App\Services\FeaturedMedia::columns($module);
+   $current=['path'=>$record->{$columns['path']},'type'=>$record->{$columns['type']},'poster'=>$record->{$columns['poster']}];
+   $kind=\App\Services\FeaturedMedia::kindOf($r->file('media'));
+   $data=$r->validate(['media'=>\App\Services\FeaturedMedia::rules($kind),'media_alt'=>['nullable','string','max:255'],'remove_media'=>['nullable','boolean']],\App\Services\FeaturedMedia::MESSAGES);
+   $removing=$kind===null&&$r->boolean('remove_media');
+   $type=$kind??($removing?null:$current['type']);
+   // Posters only apply to videos; a picture ignores any poster sent with it.
+   $poster=$type==='video'?($r->validate(['poster'=>\App\Services\FeaturedMedia::POSTER_RULES],\App\Services\FeaturedMedia::MESSAGES)['poster']??null):null;
+   $alt=trim((string)($data['media_alt']??''));
+   return ['current'=>$current,'removing'=>$removing,'kind'=>$kind,'media'=>$kind?$r->file('media'):null,'poster'=>$poster,'alt_given'=>$r->has('media_alt'),'alt'=>$alt===''?null:$alt];
+  }
+  /** Stores validated media, sets the record's columns, and returns new files (undone on failure) and old files (deleted after success). */
+  private function applyFeaturedMedia(array $plan,$record,string $module): array {
+   $columns=\App\Services\FeaturedMedia::columns($module);$current=$plan['current'];$set=[];$new=[];$old=[];
+   try{
+    if($plan['removing']){
+     $set=[$columns['path']=>null,$columns['type']=>null,$columns['poster']=>null,$columns['alt']=>null];
+     $old=[$current['path'],$current['poster']];
+    }else{
+     if($plan['kind']){
+      $path=\App\Services\FeaturedMedia::store($plan['media'],$module,$plan['kind']);$new[]=$path;
+      $set[$columns['path']]=$path;$set[$columns['type']]=$plan['kind'];$old[]=$current['path'];
+     }
+     if($plan['poster']){
+      $poster=\App\Services\FeaturedMedia::storePoster($plan['poster'],$module);$new[]=$poster;
+      $set[$columns['poster']]=$poster;$old[]=$current['poster'];
+     }elseif($plan['kind']&&$current['poster']){
+      $set[$columns['poster']]=null;$old[]=$current['poster'];
+     }
+     if($plan['alt_given'])$set[$columns['alt']]=$plan['alt'];
+    }
+   }catch(\Throwable $e){\App\Services\FeaturedMedia::deleteFiles($new);throw $e;}
+   foreach($set as $column=>$value)$record->{$column}=$value;
+   return ['new'=>$new,'old'=>array_values(array_unique(array_filter($old)))];
+  }
   private function saveSetting(string $key,string $value): void{$exists=DB::table('settings')->where('key',$key)->exists();if($exists)DB::table('settings')->where('key',$key)->update(['value'=>$value,'updated_at'=>now()]);else DB::table('settings')->insert(['key'=>$key,'value'=>$value,'created_at'=>now(),'updated_at'=>now()]);}
  }
