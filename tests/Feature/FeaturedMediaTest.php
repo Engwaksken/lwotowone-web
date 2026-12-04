@@ -291,6 +291,26 @@ class FeaturedMediaTest extends TestCase
             ->assertSee('poster="'.e(Storage::disk('public')->url($course->featured_poster_path)).'"', false);
     }
 
+    public function test_admin_list_dialogs_offer_media_uploads_for_pages_and_courses(): void
+    {
+        $this->actingAs($this->admin());
+        $page = $this->page(['media' => UploadedFile::fake()->image('hero.jpg', 800, 600)]);
+        $this->post('/admin/pages', $page)->assertSessionHasNoErrors();
+        $pageId = DB::table('pages')->where('slug', $page['slug'])->value('id');
+        $this->post('/admin/courses', $this->course())->assertSessionHasNoErrors();
+        $courseId = DB::table('courses')->value('id');
+
+        $this->get('/admin/pages')->assertOk()
+            ->assertSee('id="create-record-media"', false)
+            ->assertSee('id="edit-record-'.$pageId.'-media"', false)
+            ->assertSee('name="remove_media"', false);
+        $this->get('/admin/courses')->assertOk()
+            ->assertSee('id="create-record-media"', false)
+            ->assertSee('id="create-record-course-image"', false)
+            ->assertSee('id="edit-record-'.$courseId.'-media"', false)
+            ->assertSee('id="edit-record-'.$courseId.'-poster"', false);
+    }
+
     public function test_admin_forms_offer_media_poster_alt_and_remove_fields(): void
     {
         $admin = $this->actingAs($this->admin());

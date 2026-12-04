@@ -68,3 +68,4 @@
     @if($tabbed)</section>@endif
 @endforeach
 @if($tabbed)</div>@endif
+@include('admin.media-fields')
