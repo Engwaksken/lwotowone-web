@@ -71,6 +71,44 @@ class CourseDetailsTest extends TestCase
             ->assertSee('<dt>Complete first</dt><dd><a href="/courses/'.$first.'">Bookkeeping basics</a></dd>', false);
     }
 
+    public function test_admin_form_has_a_luganda_tab_for_course_fields(): void
+    {
+        $this->actingAs($this->admin())->get('/admin/courses')->assertOk()
+            ->assertSee('>Luganda</button>', false)
+            ->assertSee('Title (Luganda)')->assertSee('About this course (Luganda)')
+            ->assertSee('What learners will be able to do (Luganda)')
+            ->assertSee('id="create-record-outcomes_lg-help"', false)
+            ->assertSee('id="create-record-title_lg-help"', false);
+        $this->assertMatchesRegularExpression('/<textarea id="create-record-outcomes_lg" name="outcomes_lg"\s+lang="lg"/', $this->get('/admin/courses')->getContent());
+    }
+
+    public function test_luganda_learners_see_the_luganda_course_text_and_english_where_it_is_blank(): void
+    {
+        $this->actingAs($this->admin())->post('/admin/courses', $this->course([
+            'description' => 'Learn how small traders win customers.', 'outcomes' => "Price your products\nDesign a brand",
+            'audience' => 'Young traders.', 'requirements' => 'A mobile phone',
+            'title_lg' => 'Okutunda n’okumanyisa', 'summary_lg' => 'Tunda bingi.',
+            'description_lg' => 'Yiga engeri abasuubuzi gye bafunamu bakasitoma.', 'outcomes_lg' => "Teekawo emiwendo\nKola akabonero",
+            'audience_lg' => '', 'requirements_lg' => '',
+        ]))->assertSessionHasNoErrors();
+        $course = DB::table('courses')->first();
+        $this->assertSame('Okutunda n’okumanyisa', $course->title_lg);
+
+        $learner = User::create(['name' => 'Learner', 'email' => uniqid().'@example.test', 'password' => 'Long-test-password', 'role' => 'participant', 'status' => 'active', 'preferred_language' => 'lg']);
+        $this->actingAs($learner)->get('/courses/'.$course->id)->assertOk()
+            ->assertSee('<h1 id="course-title">Okutunda n’okumanyisa</h1>', false)
+            ->assertSee('Tunda bingi.')
+            ->assertSee('Yiga engeri abasuubuzi gye bafunamu bakasitoma.')
+            ->assertSee('<span>Teekawo emiwendo</span>', false)->assertDontSee('<span>Price your products</span>', false)
+            // Blank translations fall back to English.
+            ->assertSee('Young traders.')->assertSee('<li>A mobile phone</li>', false);
+
+        auth()->logout();
+        $this->get('/courses/'.$course->id)->assertOk()
+            ->assertSee('<h1 id="course-title">Marketing, Selling and Branding</h1>', false)
+            ->assertSee('<span>Price your products</span>', false)->assertDontSee('Teekawo emiwendo');
+    }
+
     public function test_search_finds_courses_by_description_and_outcomes(): void
     {
         $this->actingAs($this->admin())->post('/admin/courses', $this->course(['description' => 'Covers market stall displays.', 'outcomes' => 'Write a sales pitch']))->assertSessionHasNoErrors();

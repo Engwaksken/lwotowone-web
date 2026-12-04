@@ -1,17 +1,17 @@
 @php
     // Long forms are split into tabs so editors don't scroll through one tall column.
-    $groups=['details'=>[],'content'=>[],'schedule'=>[],'payment'=>[]];$ordered=[];
+    $groups=['details'=>[],'content'=>[],'luganda'=>[],'schedule'=>[],'payment'=>[]];$ordered=[];
     foreach($meta['fields'] as $field=>$raw){
         if($module==='courses'&&$field==='instructor_id')continue;
         if($module==='users'&&$field==='password')continue;
         if(in_array($module,['lessons','resources'])&&in_array($field,['body','video_url','file']))continue;
         $kind=is_string($raw)&&str_starts_with($raw,'optional:')?substr($raw,9):$raw;
-        $group=match(true){$kind==='money'=>'payment',in_array($kind,['date','datetime'],true)=>'schedule',$kind==='textarea'=>'content',default=>'details'};
+        $group=match(true){$module==='courses'&&str_ends_with($field,'_lg')=>'luganda',$kind==='money'=>'payment',in_array($kind,['date','datetime'],true)=>'schedule',$kind==='textarea'=>'content',default=>'details'};
         $groups[$group][$field]=$raw;$ordered[$field]=$raw;
     }
     $hasContentFormats=in_array($module,['lessons','resources']);
     $hasTeam=in_array($module,['courses','programs'])&&auth()->user()->role==='admin';
-    $labels=['details'=>'Details','content'=>$module==='events'?'Description':'Content','schedule'=>'Schedule','payment'=>'Payment','team'=>'Instructors'];
+    $labels=['details'=>'Details','content'=>$module==='events'?'Description':'Content','schedule'=>'Schedule','payment'=>'Payment','team'=>'Instructors','luganda'=>'Luganda'];
     $tabs=array_keys(array_filter($groups+['team'=>$hasTeam?[1]:[]]));
     if($hasContentFormats&&!in_array('content',$tabs,true))array_splice($tabs,1,0,['content']);
     $fieldCount=array_sum(array_map('count',$groups))+($hasContentFormats?3:0)+($hasTeam?2:0);

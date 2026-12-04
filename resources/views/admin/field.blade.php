@@ -12,7 +12,14 @@
         'outcomes'=>['What learners will be able to do','One outcome per line, e.g. “Price your products for profit”. Shown as a checklist.','One outcome per line'],
         'audience'=>['Who this course is for','Describe the learners this course suits.',null],
         'requirements'=>['What learners need','One item per line, e.g. “A mobile phone” or “Basic reading in English”.','One item per line'],
+        'title_lg'=>['Title (Luganda)','Shown to learners who chose Luganda. Leave blank to show the English title.',null],
+        'summary_lg'=>['Summary (Luganda)','Leave blank to show the English summary.',null],
+        'description_lg'=>['About this course (Luganda)','Leave blank to show the English text.',null],
+        'outcomes_lg'=>['What learners will be able to do (Luganda)','One outcome per line. Leave blank to show the English list.','One outcome per line'],
+        'audience_lg'=>['Who this course is for (Luganda)','Leave blank to show the English text.',null],
+        'requirements_lg'=>['What learners need (Luganda)','One item per line. Leave blank to show the English list.','One item per line'],
     ];
+    $fieldLang=$module==='courses'&&str_ends_with($field,'_lg')?'lg':null;
     [$customLabel,$fieldHelp,$placeholder]=$module==='courses'&&isset($courseFields[$field])?$courseFields[$field]:[null,null,null];
 @endphp
 <div class="field" @if($fieldLanguage) data-lesson-language-field="{{ $fieldLanguage }}" @endif>
@@ -28,7 +35,7 @@
             @endforeach
         </select>
     @elseif($type==='textarea')
-        <textarea id="{{ $formId }}-{{ $field }}" name="{{ $field }}" @required(!$optional) @if($placeholder)placeholder="{{ $placeholder }}"@endif @if($fieldHelp)aria-describedby="{{ $formId }}-{{ $field }}-help"@endif>{{ $value }}</textarea>
+        <textarea id="{{ $formId }}-{{ $field }}" name="{{ $field }}" @required(!$optional) @if($fieldLang)lang="lg"@endif @if($placeholder)placeholder="{{ $placeholder }}"@endif @if($fieldHelp)aria-describedby="{{ $formId }}-{{ $field }}-help"@endif>{{ $value }}</textarea>
         @if($fieldHelp)<small id="{{ $formId }}-{{ $field }}-help">{{ $fieldHelp }}</small>@endif
     @else
         @php
@@ -41,7 +48,9 @@
             @if(!in_array($type,['password','file']))value="{{ $value }}"@endif
             @if($type==='number')min="0"@endif
             @if($type==='money')min="0" step="0.01" inputmode="decimal" placeholder="Leave blank if free"@endif
+            @if($fieldLang)lang="lg"@endif @if($fieldHelp)aria-describedby="{{ $formId }}-{{ $field }}-help"@endif
             @if(!$optional && !($type==='file'&&$record))required @endif>
+        @if($fieldHelp)<small id="{{ $formId }}-{{ $field }}-help">{{ $fieldHelp }}</small>@endif
         @if($type==='file')<small>{{ $module==='resources'?'PDF, text, images, MP4, WebM or OGG video. Maximum 100 MB. Stored privately.':'PDF, text or image. Maximum 10 MB. Stored privately.' }}</small>@endif
     @endif
     @if($type==='money')<small>Optional. Leave blank for a free event. Learners are not charged during the free access period.</small>@endif
