@@ -58,6 +58,7 @@
         <a class="home-now-more" href="/events">See all events &rarr;</a>
     </section>
 </section>
+@include('partials.featured-media',['url'=>$hero_media_url??null,'type'=>$homePage?->hero_media_type,'poster'=>$hero_poster_url??null,'alt'=>$homePage?->hero_alt])
 
 @if(($site['intro_video_enabled']??'0')==='1'&&!empty($site['intro_video']))
 <section class="home-video" aria-labelledby="home-video-title">

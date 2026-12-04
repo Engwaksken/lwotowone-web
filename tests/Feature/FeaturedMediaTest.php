@@ -19,7 +19,7 @@ class FeaturedMediaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Storage::fake('public');
+        Storage::fake('featured');
     }
 
     protected function tearDown(): void
@@ -52,7 +52,7 @@ class FeaturedMediaTest extends TestCase
 
     private function storedFiles(): array
     {
-        return Storage::disk('public')->allFiles();
+        return Storage::disk('featured')->allFiles();
     }
 
     public function test_admin_uploads_a_hero_picture_and_the_public_page_gets_its_url(): void
@@ -66,10 +66,10 @@ class FeaturedMediaTest extends TestCase
         $this->assertMatchesRegularExpression('#^pages/.+\.jpe?g$#', $row->hero_media_path);
         $this->assertNull($row->hero_poster_path);
         $this->assertSame('Students sewing', $row->hero_alt);
-        Storage::disk('public')->assertExists($row->hero_media_path);
+        Storage::disk('featured')->assertExists($row->hero_media_path);
 
         $this->get('/pages/'.$page['slug'])->assertOk()
-            ->assertViewHas('hero_media_url', Storage::disk('public')->url($row->hero_media_path))
+            ->assertViewHas('hero_media_url', Storage::disk('featured')->url($row->hero_media_path))
             ->assertViewHas('hero_poster_url', null)
             ->assertViewHas('featured_media_url', null);
     }
@@ -94,12 +94,12 @@ class FeaturedMediaTest extends TestCase
         $this->assertSame('video', $row->featured_media_type);
         $this->assertMatchesRegularExpression('#^courses/.+\.mp4$#', $row->featured_media_path);
         $this->assertMatchesRegularExpression('#^courses/.+\.png$#', $row->featured_poster_path);
-        Storage::disk('public')->assertExists($row->featured_media_path);
-        Storage::disk('public')->assertExists($row->featured_poster_path);
+        Storage::disk('featured')->assertExists($row->featured_media_path);
+        Storage::disk('featured')->assertExists($row->featured_poster_path);
 
         $this->get('/courses/'.$row->id)->assertOk()
-            ->assertViewHas('featured_media_url', Storage::disk('public')->url($row->featured_media_path))
-            ->assertViewHas('featured_poster_url', Storage::disk('public')->url($row->featured_poster_path))
+            ->assertViewHas('featured_media_url', Storage::disk('featured')->url($row->featured_media_path))
+            ->assertViewHas('featured_poster_url', Storage::disk('featured')->url($row->featured_poster_path))
             ->assertViewHas('hero_media_url', null);
     }
 
@@ -121,7 +121,7 @@ class FeaturedMediaTest extends TestCase
         $row = DB::table('pages')->where('slug', $page['slug'])->first();
         $this->assertSame('image', $row->hero_media_type);
         $this->assertNull($row->hero_poster_path);
-        $this->assertCount(1, Storage::disk('public')->allFiles('pages'));
+        $this->assertCount(1, Storage::disk('featured')->allFiles('pages'));
     }
 
     public function test_media_must_be_a_picture_or_video_within_its_size_limit(): void
@@ -163,19 +163,19 @@ class FeaturedMediaTest extends TestCase
         $this->actingAs($admin)->post('/admin/pages', $page)->assertSessionHasNoErrors();
         $id = DB::table('pages')->where('slug', $page['slug'])->value('id');
         $first = DB::table('pages')->where('id', $id)->value('hero_media_path');
-        Storage::disk('public')->assertExists($first);
+        Storage::disk('featured')->assertExists($first);
 
         // Saving other fields keeps the media.
         $this->put("/admin/pages/$id", $this->page(['slug' => $page['slug'], 'title' => 'Renamed']))->assertSessionHasNoErrors();
         $this->assertSame($first, DB::table('pages')->where('id', $id)->value('hero_media_path'));
-        Storage::disk('public')->assertExists($first);
+        Storage::disk('featured')->assertExists($first);
 
         // A new upload replaces the file and removes the old one.
         $this->put("/admin/pages/$id", $this->page(['slug' => $page['slug'], 'media' => UploadedFile::fake()->image('second.png', 800, 600)]))->assertSessionHasNoErrors();
         $second = DB::table('pages')->where('id', $id)->value('hero_media_path');
         $this->assertNotSame($first, $second);
-        Storage::disk('public')->assertMissing($first);
-        Storage::disk('public')->assertExists($second);
+        Storage::disk('featured')->assertMissing($first);
+        Storage::disk('featured')->assertExists($second);
 
         // Remove clears the columns and the file.
         $this->put("/admin/pages/$id", $this->page(['slug' => $page['slug'], 'remove_media' => 1]))->assertSessionHasNoErrors();
@@ -183,7 +183,7 @@ class FeaturedMediaTest extends TestCase
         $this->assertNull($row->hero_media_path);
         $this->assertNull($row->hero_media_type);
         $this->assertNull($row->hero_alt);
-        Storage::disk('public')->assertMissing($second);
+        Storage::disk('featured')->assertMissing($second);
     }
 
     public function test_switching_from_video_to_picture_removes_the_old_poster(): void
@@ -191,7 +191,7 @@ class FeaturedMediaTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('p.png', 800, 600)]))->assertSessionHasNoErrors();
         $row = DB::table('courses')->first();
-        Storage::disk('public')->assertExists($row->featured_poster_path);
+        Storage::disk('featured')->assertExists($row->featured_poster_path);
 
         $this->put('/admin/courses/'.$row->id, $this->course(['media' => UploadedFile::fake()->image('still.jpg', 800, 600)]))->assertSessionHasNoErrors();
         $row = DB::table('courses')->first();
@@ -209,13 +209,13 @@ class FeaturedMediaTest extends TestCase
         $pageId = DB::table('pages')->where('slug', 'gone-page')->value('id');
         $pagePath = DB::table('pages')->where('id', $pageId)->value('hero_media_path');
         $this->delete("/admin/pages/$pageId")->assertSessionHasNoErrors();
-        Storage::disk('public')->assertMissing($pagePath);
+        Storage::disk('featured')->assertMissing($pagePath);
 
         $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('p.png', 800, 600)]))->assertSessionHasNoErrors();
         $course = DB::table('courses')->first();
         $this->post('/admin/courses/bulk-delete', ['record_ids' => [$course->id]])->assertRedirect('/admin/courses');
-        Storage::disk('public')->assertMissing($course->featured_media_path);
-        Storage::disk('public')->assertMissing($course->featured_poster_path);
+        Storage::disk('featured')->assertMissing($course->featured_media_path);
+        Storage::disk('featured')->assertMissing($course->featured_poster_path);
     }
 
     public function test_bulk_deleting_pages_removes_their_media_files(): void
@@ -226,7 +226,7 @@ class FeaturedMediaTest extends TestCase
         $path = DB::table('pages')->where('id', $id)->value('hero_media_path');
 
         $this->post('/admin/pages/bulk-delete', ['record_ids' => [$id]])->assertRedirect('/admin/pages');
-        Storage::disk('public')->assertMissing($path);
+        Storage::disk('featured')->assertMissing($path);
     }
 
     public function test_failed_page_save_removes_new_files_and_keeps_the_old_ones(): void
@@ -270,8 +270,8 @@ class FeaturedMediaTest extends TestCase
         $after = DB::table('courses')->where('id', $row->id)->first();
         $this->assertSame('video', $after->featured_media_type);
         $this->assertSame($row->featured_media_path, $after->featured_media_path);
-        Storage::disk('public')->assertExists($row->featured_media_path);
-        Storage::disk('public')->assertExists($row->featured_poster_path);
+        Storage::disk('featured')->assertExists($row->featured_media_path);
+        Storage::disk('featured')->assertExists($row->featured_poster_path);
         $this->assertCount(2, $this->storedFiles());
     }
 
@@ -280,15 +280,15 @@ class FeaturedMediaTest extends TestCase
         $this->actingAs($this->admin());
         $page = $this->page(['media' => UploadedFile::fake()->image('hero.jpg', 800, 600), 'media_alt' => 'Students sewing']);
         $this->post('/admin/pages', $page)->assertSessionHasNoErrors();
-        $heroUrl = Storage::disk('public')->url(DB::table('pages')->where('slug', $page['slug'])->value('hero_media_path'));
+        $heroUrl = Storage::disk('featured')->url(DB::table('pages')->where('slug', $page['slug'])->value('hero_media_path'));
         $this->get('/pages/'.$page['slug'])->assertOk()
             ->assertSee('<img src="'.e($heroUrl).'" alt="Students sewing"', false);
 
         $this->post('/admin/courses', $this->course(['media' => UploadedFile::fake()->create('intro.mp4', 500, 'video/mp4'), 'poster' => UploadedFile::fake()->image('p.png', 800, 600)]))->assertSessionHasNoErrors();
         $course = DB::table('courses')->first();
         $this->get('/courses/'.$course->id)->assertOk()
-            ->assertSee('<video src="'.e(Storage::disk('public')->url($course->featured_media_path)).'"', false)
-            ->assertSee('poster="'.e(Storage::disk('public')->url($course->featured_poster_path)).'"', false);
+            ->assertSee('<video src="'.e(Storage::disk('featured')->url($course->featured_media_path)).'"', false)
+            ->assertSee('poster="'.e(Storage::disk('featured')->url($course->featured_poster_path)).'"', false);
     }
 
     public function test_admin_list_dialogs_offer_media_uploads_for_pages_and_courses(): void
@@ -327,6 +327,17 @@ class FeaturedMediaTest extends TestCase
         $this->get('/pages/'.$page['slug'])->assertOk()
             ->assertViewHas('hero_media_url', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0')
             ->assertSee('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0" title="Welcome video"', false);
+    }
+
+    public function test_the_home_page_shows_its_hero_picture(): void
+    {
+        $this->actingAs($this->admin());
+        $homeId = DB::table('pages')->where('slug', 'home')->value('id');
+        $this->put('/admin/pages/'.$homeId, $this->page(['slug' => 'home', 'title' => 'Welcome', 'media_source' => 'image', 'media' => UploadedFile::fake()->image('home.jpg', 1600, 900), 'media_alt' => 'Learners at work']))->assertSessionHasNoErrors();
+        $path = DB::table('pages')->where('slug', 'home')->value('hero_media_path');
+
+        $this->get('/')->assertOk()
+            ->assertSee('<img src="'.e(Storage::disk('featured')->url($path)).'" alt="Learners at work"', false);
     }
 
     public function test_a_vimeo_link_is_embedded_on_the_course_page(): void

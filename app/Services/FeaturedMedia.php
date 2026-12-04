@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Optional hero (pages) and featured (courses) media: an uploaded picture or video (with an optional poster),
  * or a YouTube/Vimeo link (type 'link', path holds the link).
- * Files live on the public disk under pages/ or courses/. Videos go through VideoUpload (FFmpeg when installed).
+ * Files live on the 'featured' disk (public/featured-media) under pages/ or courses/, so no storage:link is needed. Videos go through VideoUpload (FFmpeg when installed).
  */
 class FeaturedMedia
 {
-    public const DISK = 'public';
+    public const DISK = 'featured';
     public const IMAGE_MAX_KB = 5120;
     public const VIDEO_MAX_KB = 51200;
 
