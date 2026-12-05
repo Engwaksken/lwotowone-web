@@ -630,3 +630,26 @@ html.theme-dark .home-perks-band,html.theme-dark .home-steps li,html.theme-dark 
 @media(prefers-reduced-motion:reduce){.approach-principles li{transition:none}}
 html.theme-dark .approach-principles li{background:#1d2e26;color:#edf2ee}
 html.theme-dark .approach-statement{color:#edf2ee}
+
+/* Contact page: form and contact details side by side, equal width and equal height. */
+.contact-section .contact-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,32px);align-items:stretch;margin-bottom:0}
+.contact-section .contact-layout>.panel,.contact-section .contact-details{height:100%;padding:clamp(22px,3vw,36px);border:1px solid var(--border);border-radius:20px;background:var(--surface,#fff);box-shadow:var(--shadow)}
+.contact-section .contact-layout h2{margin:0 0 20px;font-size:clamp(22px,2.2vw,28px);letter-spacing:-.4px}
+.contact-section .contact-side{display:flex;flex-direction:column;gap:0}
+.contact-section .contact-details{display:flex;flex:1;flex-direction:column}
+.contact-section .contact-details ul{gap:0}
+.contact-section .contact-details li{grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;padding:16px 0;border-bottom:1px solid var(--border)}
+.contact-section .contact-details li:first-child{padding-top:0}
+.contact-section .contact-details li:last-child{border-bottom:0}
+.contact-section .contact-details li>i{display:grid;place-items:center;width:44px;height:44px;margin:0;border-radius:12px;background:var(--brand-soft);color:var(--green);font-size:17px}
+.contact-section .contact-details li>i.fa-whatsapp{background:#e3f6ea;color:#1f9d55;font-size:20px}
+.contact-section .contact-details strong{margin-bottom:2px;font-size:12px;letter-spacing:.8px;text-transform:uppercase}
+.contact-section .contact-details li span,.contact-section .contact-details li a{font-size:16px;line-height:1.5}
+.contact-quick-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:24px}
+.contact-quick-actions .button{display:inline-flex;flex:1 1 140px;align-items:center;justify-content:center;gap:8px}
+.contact-quick-actions .contact-whatsapp{background:#1f9d55}
+.contact-quick-actions .contact-whatsapp:hover{background:#178246}
+.contact-section .contact-form textarea{min-height:180px}
+.contact-section .contact-form button[type=submit]{width:100%;padding:14px 20px;font-size:15px}
+@media(max-width:900px){.contact-section .contact-layout{grid-template-columns:1fr}}
+html.theme-dark .contact-section .contact-details,html.theme-dark .contact-section .contact-layout>.panel{background:#1d2e26}

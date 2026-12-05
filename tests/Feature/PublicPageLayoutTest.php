@@ -100,7 +100,8 @@ class PublicPageLayoutTest extends TestCase
 
         $this->get('/contact')->assertOk()
             ->assertSeeInOrder(['contact-form', 'contact-details', 'https://wa.me/256772333444', '</aside>', 'class="contact-map"', 'Find us', 'Get directions', 'https://www.google.com/maps?q=Gulu%2C+Uganda&amp;output=embed'], false)
-            ->assertSee('mailto:hello@example.test', false);
+            ->assertSee('mailto:hello@example.test', false)
+            ->assertSeeInOrder(['class="contact-quick-actions"', 'href="tel:+256700111222"', 'Call us', 'https://wa.me/256772333444', 'WhatsApp', 'Email us'], false);
     }
 
     public function test_approach_page_shows_its_statement_pathway_and_principles(): void

@@ -26,7 +26,7 @@
         <div class="field"><label for="message">Message</label><textarea id="message" name="message" rows="7" required>{{ old('message') }}</textarea></div>
         <button type="submit">Send enquiry</button>
     </form>
-    <aside class="contact-side" aria-label="Contact details and location">
+    <aside class="contact-side" aria-label="Contact details">
         <section class="panel contact-details">
             <h2>Contact details</h2>
             @if($email||$phone||$whatsapp||$address||$hours)
@@ -37,6 +37,13 @@
                     @if($address)<li><i class="fas fa-map-marker-alt" aria-hidden="true"></i><div><strong>Address</strong><span>{!! nl2br(e($address)) !!}</span></div></li>@endif
                     @if($hours)<li><i class="far fa-clock" aria-hidden="true"></i><div><strong>Office hours</strong><span>{!! nl2br(e($hours)) !!}</span></div></li>@endif
                 </ul>
+                @if($phone||($whatsapp&&$whatsappNumber!=='')||$email)
+                    <div class="contact-quick-actions">
+                        @if($phone)<a class="button" href="tel:{{ preg_replace('/[^0-9+]/','',$phone) }}"><i class="fas fa-phone" aria-hidden="true"></i> Call us</a>@endif
+                        @if($whatsapp&&$whatsappNumber!=='')<a class="button contact-whatsapp" href="https://wa.me/{{ $whatsappNumber }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i> WhatsApp<span class="sr-only"> (opens WhatsApp)</span></a>@endif
+                        @if($email)<a class="button secondary" href="mailto:{{ $email }}"><i class="fas fa-envelope" aria-hidden="true"></i> Email us</a>@endif
+                    </div>
+                @endif
             @else
                 <p class="muted">Send us a message using the form and we will get back to you.</p>
             @endif
