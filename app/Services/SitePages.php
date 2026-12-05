@@ -22,6 +22,24 @@ class SitePages
         'contact' => ['path' => '/contact', 'title' => 'Contact us', 'lead' => 'Ask about training, mentorship, partnerships or enterprise development.'],
     ];
 
+    /** Contact details shown on the Contact us page; edited in Site settings or on the Contact page in Website pages. */
+    public const CONTACT_RULES = [
+        'contact_phone' => ['nullable', 'string', 'max:60'],
+        'contact_whatsapp' => ['nullable', 'string', 'max:60'],
+        'contact_email' => ['nullable', 'email', 'max:190'],
+        'contact_address' => ['nullable', 'string', 'max:500'],
+        'contact_hours' => ['nullable', 'string', 'max:300'],
+        'contact_map_location' => ['nullable', 'string', 'max:300'],
+    ];
+
+    /** Saves validated contact details to the settings table. */
+    public static function saveContact(array $data): void
+    {
+        foreach (array_intersect_key($data, self::CONTACT_RULES) as $key => $value) {
+            DB::table('settings')->updateOrInsert(['key' => $key], ['value' => trim((string) $value), 'updated_at' => now(), 'created_at' => now()]);
+        }
+    }
+
     /** Where a page is shown on the website: its section address, / for home, /about, else /pages/{slug}. */
     public static function path(string $slug): string
     {

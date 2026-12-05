@@ -80,4 +80,26 @@ class PublicPageLayoutTest extends TestCase
         DB::table('pages')->updateOrInsert(['slug' => 'about'], ['title' => 'Who we are', 'body' => 'Our story so far.', 'status' => 'published', 'meta_description' => 'We teach practical skills.', 'hero_color' => '#123456', 'created_at' => now(), 'updated_at' => now()]);
         $this->get('/about')->assertOk()->assertSee('<h1>Who we are</h1>', false)->assertSee('We teach practical skills.')->assertSee('style="--hero-color:#123456"', false);
     }
+
+    public function test_admin_edits_contact_details_and_map_on_the_contact_page_form(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-contact@example.test', 'password' => Hash::make('A-long-test-password'), 'role' => 'admin', 'status' => 'active']);
+        $contact = DB::table('pages')->where('slug', 'contact')->first();
+        $page = ['title' => 'Contact us', 'slug' => 'contact', 'status' => 'published', 'body' => 'Ask us anything.', 'media_source' => 'none', 'contact_details_present' => 1];
+
+        $this->actingAs($admin)->get('/admin/pages/'.$contact->id.'/edit')->assertOk()
+            ->assertSee('Contact details and map')->assertSee('name="contact_whatsapp"', false)->assertSee('name="contact_map_location"', false);
+        $this->get('/admin/pages/'.DB::table('pages')->where('slug', 'events')->value('id').'/edit')->assertOk()->assertDontSee('Contact details and map');
+
+        $this->put('/admin/pages/'.$contact->id, $page + ['contact_email' => 'not-an-email'])->assertSessionHasErrors('contact_email');
+        $this->assertNull(DB::table('settings')->where('key', 'contact_email')->value('value'));
+
+        $this->put('/admin/pages/'.$contact->id, $page + ['contact_phone' => '+256 700 111 222', 'contact_whatsapp' => '+256 772 333 444', 'contact_email' => 'hello@example.test', 'contact_address' => 'Plot 5, Gulu', 'contact_hours' => '', 'contact_map_location' => 'Gulu, Uganda'])->assertSessionHasNoErrors();
+        $this->get('/admin/site-settings')->assertOk()->assertSee('value="+256 772 333 444"', false);
+        auth()->logout();
+
+        $this->get('/contact')->assertOk()
+            ->assertSeeInOrder(['contact-form', 'contact-details', 'https://wa.me/256772333444', '</aside>', 'class="contact-map"', 'Find us', 'Get directions', 'https://www.google.com/maps?q=Gulu%2C+Uganda&amp;output=embed'], false)
+            ->assertSee('mailto:hello@example.test', false);
+    }
 }

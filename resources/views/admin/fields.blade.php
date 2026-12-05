@@ -69,3 +69,12 @@
 @endforeach
 @if($tabbed)</div>@endif
 @include('admin.media-fields')
+@if($module==='pages'&&($record?->slug)==='contact'&&auth()->user()->role==='admin')
+    {{-- The Contact page also edits the contact details and the map shown under the enquiry form. --}}
+    <fieldset class="contact-details-fieldset">
+        <legend>Contact details and map</legend>
+        <p class="muted">Shown on the Contact us page beside the enquiry form, with the map below it. Leave a field blank to hide it.</p>
+        <input type="hidden" name="contact_details_present" value="1">
+        @include('admin.contact-details-fields',['prefix'=>($formId??'record').'-','contactActive'=>($formId??'record')==='record'||old('_modal_id')===($formId??'record')])
+    </fieldset>
+@endif

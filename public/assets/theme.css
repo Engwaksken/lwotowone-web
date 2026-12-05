@@ -573,3 +573,14 @@ html.theme-dark .home-perks-band,html.theme-dark .home-steps li,html.theme-dark 
 .color-field input[type=text]{flex:0 1 140px;width:140px;font-family:ui-monospace,monospace;text-transform:uppercase}
 .pagination{align-items:center;flex-wrap:wrap}
 .pagination-range{display:inline;color:var(--muted);font-size:13px}
+
+/* Contact page: full-width map under the form, and contact fields in the Contact page editor. */
+.contact-map{max-width:1320px;margin:clamp(40px,5vw,64px) auto 0}
+.contact-map-heading{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.contact-map-heading h2{margin:0;font-size:clamp(26px,3.2vw,38px);letter-spacing:-.8px}
+.contact-map-heading p{margin:6px 0 0;color:var(--muted)}
+.contact-map iframe{display:block;width:100%;height:clamp(320px,45vh,480px);margin:0;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow)}
+.contact-details li>i.fa-whatsapp{color:#1f9d55;font-size:18px}
+.contact-details-fieldset{margin:8px 0 18px;padding:16px 18px;border:1px solid var(--border);border-radius:12px}
+.contact-details-fieldset legend{padding:0 6px;font-weight:700}
+.contact-details-fieldset>p{margin:0 0 12px}

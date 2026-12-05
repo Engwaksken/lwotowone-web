@@ -28,8 +28,7 @@ class CmsController extends Controller {
  /** Contact details shown beside the enquiry form on the public Contact us page. */
  public function saveContactDetails(Request $r){
   abort_unless($r->user()->role==='admin',403);
-  $data=$r->validate(['contact_phone'=>['nullable','string','max:60'],'contact_email'=>['nullable','email','max:190'],'contact_address'=>['nullable','string','max:500'],'contact_hours'=>['nullable','string','max:300'],'contact_map_location'=>['nullable','string','max:300']]);
-  foreach($data as $key=>$value)DB::table('settings')->updateOrInsert(['key'=>$key],['value'=>trim((string)$value),'updated_at'=>now(),'created_at'=>now()]);
+  \App\Services\SitePages::saveContact($r->validate(\App\Services\SitePages::CONTACT_RULES));
   DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'module'=>'settings','action'=>'update-contact','record_id'=>0,'created_at'=>now(),'updated_at'=>now()]);
   return redirect('/admin/site-settings#settings-panel-contact')->with('success','Contact details updated.');
  }
@@ -163,6 +162,8 @@ class CmsController extends Controller {
     $formattedContent=in_array($module,['lessons','resources'],true)&&$r->exists('content_format');
     if($formattedContent){unset($rules['body'],$rules['video_url'],$rules['file']);}
      $d=$r->validate($rules);
+     // The Contact page form also carries the contact details and map location (admins only, as in Site settings).
+     $contactDetails=$module==='pages'&&$r->has('contact_details_present')&&$r->user()->role==='admin'&&($d['slug']??$record->slug)==='contact'?$r->validate(\App\Services\SitePages::CONTACT_RULES):null;
      $courseImage=$module==='courses'?$r->validate(['image'=>\App\Services\CourseImage::RULES,'remove_image'=>'nullable|boolean'],['image.max'=>'The course image must be 20 MB or smaller.','image.uploaded'=>'The course image could not be uploaded. It may be larger than the server accepts; try a smaller picture.','image.extensions'=>'Upload the course image as a JPG, PNG or WebP file.','image.mimetypes'=>'Upload the course image as a JPG, PNG or WebP file.']):[];
      if($module==='users'&&!$id&&$r->query('role')==='participant')$d['role']='participant';
      $attachmentFiles=$r->validate(['attachments'=>'nullable|array|max:10','attachments.*'=>'file|mimes:pdf,txt,jpg,jpeg,png,webp,mp4,webm,ogg,ogv,mov,m4v,mp3,wav,m4a,aac,flac|max:'.\App\Services\UploadLimit::fileKilobytes()])['attachments']??[];
@@ -205,6 +206,7 @@ class CmsController extends Controller {
    DB::table('audit_logs')->insert(['user_id'=>$r->user()->id,'module'=>$module,'action'=>$id?'update':'create','record_id'=>$record->id,'created_at'=>now(),'updated_at'=>now()]);
   });}catch(\Throwable $e){if($newFile)\Illuminate\Support\Facades\Storage::disk('local')->delete($newFile);\App\Services\CourseImage::delete($newImage);\App\Services\FeaturedMedia::deleteFiles($featured['new']??[]);throw $e;}
    if($oldImage&&$oldImage!==$record->image_path)\App\Services\CourseImage::delete($oldImage);if($featured)\App\Services\FeaturedMedia::deleteFiles($featured['old']);
+   if($contactDetails!==null)\App\Services\SitePages::saveContact($contactDetails);
    if($oldFile&&array_key_exists('file_path',$d)&&$oldFile!==$d['file_path'])\Illuminate\Support\Facades\Storage::disk('local')->delete($oldFile);
     if(in_array($module,['lessons','assignments'],true))foreach($attachmentFiles as $attachment)DB::table('learning_attachments')->insert(['entity_type'=>$module==='lessons'?'lesson':'assignment','entity_id'=>$record->id,'file_path'=>\App\Services\VideoUpload::store($attachment,$module,'local'),'original_name'=>mb_substr($attachment->getClientOriginalName(),0,255),'created_at'=>now(),'updated_at'=>now()]);
     if($module==='users'&&$temporaryPassword!==null){
