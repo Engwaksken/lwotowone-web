@@ -44,6 +44,8 @@
             <a class="button button-light" href="/programs">Explore programmes</a>
         </div>
     </section>
+@elseif($page->slug==='approach')
+    @include('public.approach')
 @else
     <x-page-hero :size="$legal?'compact':'medium'" class="content-hero" :url="$bannerUrl" :type="$heroType" :poster="$hero_poster_url??null" :alt="$page->hero_alt??null" :color="\App\Services\SitePages::color($page)">
         <span class="page-hero-eyebrow">{{ $legal?'Legal':'Lwotowone Enterprises Ltd' }}</span>

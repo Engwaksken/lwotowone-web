@@ -102,4 +102,35 @@ class PublicPageLayoutTest extends TestCase
             ->assertSeeInOrder(['contact-form', 'contact-details', 'https://wa.me/256772333444', '</aside>', 'class="contact-map"', 'Find us', 'Get directions', 'https://www.google.com/maps?q=Gulu%2C+Uganda&amp;output=embed'], false)
             ->assertSee('mailto:hello@example.test', false);
     }
+
+    public function test_approach_page_shows_its_statement_pathway_and_principles(): void
+    {
+        $body = "Our vision for TVET is skills with purpose.\n\nTraining should respond to real-world needs.\n\nLEARN → PRACTICE → CREATE → EARN\nWe want learners to leave with more than a certificate.\n\nOUR YOUTH DEVELOPMENT PHILOSOPHY\nEvery young person has potential.\n\nLearn a practical skill. Develop a strong work ethic. Think entrepreneurially. Solve real problems.";
+        DB::table('pages')->updateOrInsert(['slug' => 'approach'], ['title' => 'Our Approach to TVET', 'body' => $body, 'status' => 'published', 'meta_description' => 'Our Approach to TVET', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->get('/approach')->assertOk()
+            ->assertSee('page-hero page-hero-medium approach-hero', false)
+            ->assertSeeInOrder([
+                '<h1>Our Approach to TVET</h1>',
+                'class="approach-statement">Our vision for TVET is skills with purpose.</h2>',
+                'Training should respond to real-world needs.',
+                'class="approach-steps"', 'fa-book-open', 'Learn', 'Practice', 'Create', 'fa-coins', 'Earn',
+                'We want learners to leave with more than a certificate.',
+                '>Our youth development philosophy</h2>', 'Every young person has potential.',
+                'class="approach-principles"', 'Learn a practical skill', 'Develop a strong work ethic', 'Think entrepreneurially', 'Solve real problems',
+                'class="page-band approach-cta"',
+            ], false)
+            ->assertDontSee('LEARN → PRACTICE')
+            ->assertDontSee('<p class="page-hero-lead">Our Approach to TVET</p>', false);
+
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-approach@example.test', 'password' => Hash::make('A-long-test-password'), 'role' => 'admin', 'status' => 'active']);
+        $this->actingAs($admin)->get('/admin/pages/'.DB::table('pages')->where('slug', 'approach')->value('id').'/edit')->assertOk()->assertSee('This is the Our approach page.');
+    }
+
+    public function test_page_blocks_keep_ordinary_text_as_paragraphs(): void
+    {
+        $parsed = \App\Services\PageBlocks::parse("We train young people.\n\nIt works. It is practical. We like it. You will too, we hope, if you try it for a while and keep going.\n\nThis line has no arrows.");
+        $this->assertSame('We train young people.', $parsed['intro']);
+        $this->assertSame(['paragraph', 'paragraph'], array_column($parsed['sections'][0]['blocks'], 'type'));
+    }
 }

@@ -593,3 +593,40 @@ html.theme-dark .home-perks-band,html.theme-dark .home-steps li,html.theme-dark 
 .home-tile.has-image .home-tile-icon{margin-top:-30px;position:relative;box-shadow:0 0 0 4px var(--surface,#fff)}
 @media(max-width:640px){.home-tile.has-image{display:flex;padding-top:0}.home-tile.has-image>*{grid-column:auto}.home-tile-image{margin:0 -16px 4px}.home-tile.has-image .home-tile-icon{grid-row:auto}}
 @media(prefers-reduced-motion:reduce){.home-tile-image img{transition:none}}
+
+/* Our approach page. */
+.approach-section{position:relative}
+.approach-section.is-alt::before{content:"";position:absolute;inset:clamp(28px,3.5vw,48px) calc(50% - 50vw) 0;z-index:-1;background:var(--brand-softer,#f4f8f2)}
+.approach-section.is-alt{padding-bottom:clamp(56px,7vw,96px)}
+.approach-split{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.approach-split.has-principles{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.approach-split:not(.has-principles) .approach-copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(28px,5vw,72px);align-items:start}
+.approach-split:not(.has-principles) .approach-copy>.section-kicker,.approach-split:not(.has-principles) .approach-copy>h2{grid-column:1}
+.approach-split:not(.has-principles) .approach-copy>p{grid-column:2}
+.approach-split:not(.has-principles) .approach-copy>.section-kicker{grid-row:1}
+.approach-split:not(.has-principles) .approach-copy>h2{grid-row:2/span 4}
+.approach-copy h2{margin:0 0 18px;font-size:clamp(28px,3.4vw,42px);line-height:1.15;letter-spacing:-.9px}
+.approach-statement{font-size:clamp(32px,4.4vw,56px)!important;line-height:1.08!important;letter-spacing:-1.4px!important;color:var(--brand-deep,var(--ink))}
+.approach-copy p{margin:0 0 16px;font-size:18px;line-height:1.75;color:var(--ink)}
+.approach-copy p.approach-lead{font-size:clamp(19px,1.8vw,22px);line-height:1.6;font-weight:600}
+.approach-split.has-principles .approach-copy{position:sticky;top:96px}
+.approach-principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0;padding:0;list-style:none}
+.approach-principles li{position:relative;display:flex;flex-direction:column;gap:12px;min-height:150px;padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--surface,#fff);box-shadow:var(--shadow);font-size:17px;font-weight:700;line-height:1.35;transition:transform .18s ease,box-shadow .18s ease}
+.approach-principles li:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.approach-principle-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--brand-soft);color:var(--green);font-size:19px}
+.approach-principle-icon i{margin:0}
+.approach-principle-number{position:absolute;top:18px;right:20px;color:var(--muted);font-size:13px;font-weight:800;letter-spacing:1px;opacity:.7}
+.approach-pathway{margin-top:clamp(40px,5vw,64px);padding:clamp(28px,4vw,48px);border-radius:24px;background:radial-gradient(circle at 90% 0,color-mix(in srgb,var(--palette-mint) 22%,transparent) 0,transparent 45%),var(--brand-dark,#0b3f2c);color:#fff}
+.approach-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin:0;padding:0;list-style:none;counter-reset:none}
+.approach-steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;text-align:center}
+.approach-steps li:not(:last-child)::after{content:"\f061";position:absolute;top:30px;right:-14px;font-family:"Font Awesome 5 Free";font-weight:900;color:var(--palette-mint);opacity:.8}
+.approach-step-icon{display:grid;place-items:center;width:64px;height:64px;margin-bottom:6px;border:2px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:24px}
+.approach-step-icon i{margin:0}
+.approach-steps small{color:var(--palette-mint);font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+.approach-steps strong{font-size:clamp(20px,2vw,24px);letter-spacing:-.3px}
+.approach-pathway-caption{max-width:760px;margin:28px auto 0;color:rgba(255,255,255,.9);font-size:clamp(17px,1.6vw,20px);line-height:1.6;text-align:center}
+@media(max-width:900px){.approach-split.has-principles{grid-template-columns:1fr}.approach-split.has-principles .approach-copy{position:static}.approach-split:not(.has-principles) .approach-copy{display:block}}
+@media(max-width:560px){.approach-principles{grid-template-columns:1fr}.approach-principles li{min-height:0;flex-direction:row;align-items:center}.approach-principle-number{top:50%;transform:translateY(-50%)}.approach-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.approach-steps li::after{display:none}}
+@media(prefers-reduced-motion:reduce){.approach-principles li{transition:none}}
+html.theme-dark .approach-principles li{background:#1d2e26;color:#edf2ee}
+html.theme-dark .approach-statement{color:#edf2ee}
