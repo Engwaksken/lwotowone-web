@@ -21,7 +21,7 @@
     ];
     $fieldLang=$module==='courses'&&str_ends_with($field,'_lg')?'lg':null;
     [$customLabel,$fieldHelp,$placeholder]=$module==='courses'&&isset($courseFields[$field])?$courseFields[$field]:[null,null,null];
-    if($module==='pages'&&$field==='hero_color')[$customLabel,$fieldHelp,$placeholder]=['Banner colour','Shown behind the banner text when there is no picture or video. Leave blank for the brand colour. Choose a dark colour so the white text stays easy to read.','#0B3F2C'];
+    if(in_array($module,['pages','programs'],true)&&$field==='hero_color')[$customLabel,$fieldHelp,$placeholder]=['Banner colour','Shown behind the banner text when there is no picture or video. Leave blank for the brand colour. Choose a dark colour so the white text stays easy to read.','#0B3F2C'];
 @endphp
 <div class="field" @if($fieldLanguage) data-lesson-language-field="{{ $fieldLanguage }}" @endif>
     <label for="{{ $formId }}-{{ $field }}">{{ $customLabel ?? '' }}@if(!$customLabel){{ $fieldLanguage==='en'?\App\Services\RecordPresentation::label($field).' (English)':\App\Services\RecordPresentation::label($field) }}@endif {{ $optional&&!$fieldLanguage?'(optional)':'' }}</label>

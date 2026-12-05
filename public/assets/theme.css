@@ -584,3 +584,12 @@ html.theme-dark .home-perks-band,html.theme-dark .home-steps li,html.theme-dark 
 .contact-details-fieldset{margin:8px 0 18px;padding:16px 18px;border:1px solid var(--border);border-radius:12px}
 .contact-details-fieldset legend{padding:0 6px;font-weight:700}
 .contact-details-fieldset>p{margin:0 0 12px}
+
+/* Programme tiles with a banner picture. */
+.home-tile.has-image{padding-top:0;overflow:hidden}
+.home-tile-image{display:block;margin:0 -22px 4px;aspect-ratio:16/9;overflow:hidden}
+.home-tile-image img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+.home-tile.has-image:hover .home-tile-image img{transform:scale(1.05)}
+.home-tile.has-image .home-tile-icon{margin-top:-30px;position:relative;box-shadow:0 0 0 4px var(--surface,#fff)}
+@media(max-width:640px){.home-tile.has-image{display:flex;padding-top:0}.home-tile.has-image>*{grid-column:auto}.home-tile-image{margin:0 -16px 4px}.home-tile.has-image .home-tile-icon{grid-row:auto}}
+@media(prefers-reduced-motion:reduce){.home-tile-image img{transition:none}}

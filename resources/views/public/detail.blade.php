@@ -70,6 +70,9 @@
         $typeLabel=['programs'=>'Programme','opportunities'=>'Opportunity','events'=>'Event','posts'=>'Story'][$type]??ucfirst($type);
         $backLabel=['programs'=>'All programmes','opportunities'=>'All opportunities','events'=>'All events','posts'=>'All stories'][$type]??'Back';
         $body=trim((string)($record->body??$record->description??''));
+        // Programmes can have a banner picture, video or video link and a banner colour (set in the admin form).
+        $bannerType=$type==='programs'?($record->featured_media_type??null):null;
+        $bannerColor=$type==='programs'?\App\Services\SitePages::color($record):null;
         $aboutHeading=['events'=>'About this event','opportunities'=>'About this opportunity','programs'=>'About this programme'][$type]??'The story';
         $starts=!empty($record->starts_at)?\Carbon\Carbon::parse($record->starts_at):null;
         $ends=!empty($record->ends_at)?\Carbon\Carbon::parse($record->ends_at):null;
@@ -89,7 +92,7 @@
             default=>[],
         };
     @endphp
-    <x-page-hero size="medium" class="detail-hero">
+    <x-page-hero size="medium" class="detail-hero" :url="$bannerType&&$bannerType!=='link'?($featured_media_url??null):null" :type="$bannerType" :poster="$featured_poster_url??null" :alt="$record->featured_alt??null" :color="$bannerColor">
         <a class="page-hero-back" href="/{{ $type }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ $backLabel }}</a>
         <p class="page-hero-facts">{{ implode(' · ',array_merge([$typeLabel],$heroFacts)) }}</p>
         <h1>{{ $record->title }}</h1>
@@ -98,6 +101,7 @@
     </x-page-hero>
     <div class="course-layout detail-layout{{ $type==='posts'?' is-article':'' }}">
         <div class="course-main">
+            @if($bannerType==='link')@include('partials.featured-media',['url'=>$featured_media_url??null,'type'=>'link','alt'=>$record->featured_alt??null])@endif
             @if($body!=='')
                 <section class="course-section" aria-labelledby="detail-about"><h2 id="detail-about">{{ $aboutHeading }}</h2><div class="prose">{{ $body }}</div></section>
             @endif

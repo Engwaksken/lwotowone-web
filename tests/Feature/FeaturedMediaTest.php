@@ -440,4 +440,51 @@ class FeaturedMediaTest extends TestCase
             ->assertSee('name="media"', false)->assertSee('name="poster"', false)
             ->assertSee('name="media_alt"', false)->assertSee('Featured media');
     }
+
+    private function programme(array $extra = []): array
+    {
+        return array_merge(['title' => 'Tailoring and fashion', 'slug' => uniqid('prog-'), 'category' => 'TVET', 'summary' => 'Sew and sell.', 'body' => 'All about tailoring.', 'status' => 'published'], $extra);
+    }
+
+    public function test_admin_adds_a_banner_picture_and_colour_to_a_programme(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get('/admin/programs/create')->assertOk()->assertSee('Banner picture or video')->assertSee('Banner colour')->assertSee('name="media"', false);
+
+        $data = $this->programme(['media_source' => 'image', 'media' => UploadedFile::fake()->image('banner.jpg', 1600, 900), 'media_alt' => 'Tailors at work', 'hero_color' => '#3A1F5D']);
+        $this->post('/admin/programs', $data)->assertSessionHasNoErrors();
+        $row = DB::table('programs')->where('slug', $data['slug'])->first();
+        $this->assertSame('image', $row->featured_media_type);
+        $this->assertStringStartsWith('programs/', $row->featured_media_path);
+        $this->assertSame('#3A1F5D', $row->hero_color);
+        Storage::disk('featured')->assertExists($row->featured_media_path);
+        $url = Storage::disk('featured')->url($row->featured_media_path);
+
+        auth()->logout();
+        $this->get('/programs/'.$row->id)->assertOk()
+            ->assertSee('class="page-hero page-hero-medium has-media detail-hero"', false)
+            ->assertSee('<img src="'.e($url).'" alt="Tailors at work" class="page-hero-media"', false)
+            ->assertSee('style="--hero-color:#3a1f5d"', false);
+        $this->get('/programs')->assertOk()->assertSee('src="'.e($url).'"', false);
+        $this->get('/')->assertOk()->assertSee('home-tile-image', false)->assertSee('src="'.e($url).'"', false);
+    }
+
+    public function test_programme_video_link_plays_below_the_banner_and_media_is_removed_with_the_programme(): void
+    {
+        $this->actingAs($this->admin());
+        $data = $this->programme(['media_source' => 'link', 'media_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ']);
+        $this->post('/admin/programs', $data)->assertSessionHasNoErrors();
+        $id = DB::table('programs')->where('slug', $data['slug'])->value('id');
+        $this->get('/programs/'.$id)->assertOk()
+            ->assertSeeInOrder(['<h1>Tailoring and fashion</h1>', 'youtube-nocookie.com/embed/dQw4w9WgXcQ'], false)
+            ->assertDontSee('class="page-hero-media"', false);
+
+        $this->put('/admin/programs/'.$id, $this->programme(['slug' => $data['slug'], 'media_source' => 'video', 'media' => UploadedFile::fake()->create('intro.mp4', 512, 'video/mp4')]))->assertSessionHasNoErrors();
+        $path = DB::table('programs')->where('id', $id)->value('featured_media_path');
+        Storage::disk('featured')->assertExists($path);
+        $this->get('/programs/'.$id)->assertOk()->assertSee('data-hero-video', false);
+
+        $this->delete('/admin/programs/'.$id)->assertSessionHasNoErrors();
+        Storage::disk('featured')->assertMissing($path);
+    }
 }

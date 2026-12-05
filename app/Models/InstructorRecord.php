@@ -17,7 +17,7 @@ class InstructorRecord extends Record
     {
         $this->fillable = match ($table) {
             'courses' => ['title', 'program_id', 'instructor_id', 'prerequisite_course_id', 'summary', 'description', 'outcomes', 'audience', 'requirements', 'title_lg', 'summary_lg', 'description_lg', 'outcomes_lg', 'audience_lg', 'requirements_lg', 'level', 'duration_hours', 'status', 'featured_media_path', 'featured_media_type', 'featured_poster_path', 'featured_alt', 'created_at', 'updated_at'],
-            'programs' => ['title', 'slug', 'category', 'summary', 'body', 'status', 'created_at', 'updated_at'],
+            'programs' => ['title', 'slug', 'category', 'summary', 'body', 'status', 'featured_media_path', 'featured_media_type', 'featured_poster_path', 'featured_alt', 'hero_color', 'created_at', 'updated_at'],
             default => throw new InvalidArgumentException('InstructorRecord supports only courses and programs.'),
         };
 

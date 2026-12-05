@@ -27,11 +27,14 @@
                 'posts'=>[!empty($row->created_at)?\Carbon\Carbon::parse($row->created_at)->format('j M Y'):null],
                 default=>[],
             }));
+            // Programme cards show the banner picture (or the video's poster) when there is one.
+            $cardImage=$row->image_path??null;
+            if($type==='programs'&&in_array($row->featured_media_type??null,['image','video'],true))$cardImage=\App\Services\FeaturedMedia::url($row->featured_media_type==='image'?$row->featured_media_path:($row->featured_poster_path??null));
             $place=$type==='opportunities'?trim(implode(' · ',array_filter([$row->organisation??null,$row->location??null]))):($row->location??null);
         @endphp
         <article class="list-card">
             <a class="list-card-link" href="/{{ $type }}/{{ $row->id }}">
-                <span class="card-media">@if(!empty($row->image_path))<img class="course-card-image" src="{{ $row->image_path }}" alt="" loading="lazy">@else<i class="fas {{ $listIcon }}" aria-hidden="true"></i>@endif</span>
+                <span class="card-media">@if(!empty($cardImage))<img class="course-card-image" src="{{ $cardImage }}" alt="" loading="lazy">@else<i class="fas {{ $listIcon }}" aria-hidden="true"></i>@endif</span>
                 <span class="card-body">
                     @if($chips)<span class="home-course-meta">@foreach($chips as $chip)<span>{{ $chip }}</span>@endforeach</span>@endif
                     <h3>{{ $row->title }}</h3>

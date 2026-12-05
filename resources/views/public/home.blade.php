@@ -93,8 +93,12 @@
     @if($programs->isNotEmpty())
         <div class="home-tiles">
             @foreach($programs as $program)
-                @php [$icon,$tint]=$programmeLook($program->category); @endphp
-                <a class="home-tile home-tile-{{ $tint }}" href="/programs/{{ $program->id }}">
+                @php
+                    [$icon,$tint]=$programmeLook($program->category);
+                    $tileImage=in_array($program->featured_media_type??null,['image','video'],true)?\App\Services\FeaturedMedia::url($program->featured_media_type==='image'?$program->featured_media_path:($program->featured_poster_path??null)):null;
+                @endphp
+                <a class="home-tile home-tile-{{ $tint }}{{ $tileImage?' has-image':'' }}" href="/programs/{{ $program->id }}">
+                    @if($tileImage)<span class="home-tile-image"><img src="{{ $tileImage }}" alt="" loading="lazy"></span>@endif
                     <span class="home-tile-icon"><i class="fas {{ $icon }}" aria-hidden="true"></i></span>
                     @if($program->category)<small>{{ $program->category }}</small>@endif
                     <strong>{{ $program->title }}</strong>

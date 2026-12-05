@@ -36,6 +36,7 @@ class FeaturedMedia
     private const COLUMNS = [
         'pages' => ['path' => 'hero_media_path', 'type' => 'hero_media_type', 'poster' => 'hero_poster_path', 'alt' => 'hero_alt'],
         'courses' => ['path' => 'featured_media_path', 'type' => 'featured_media_type', 'poster' => 'featured_poster_path', 'alt' => 'featured_alt'],
+        'programs' => ['path' => 'featured_media_path', 'type' => 'featured_media_type', 'poster' => 'featured_poster_path', 'alt' => 'featured_alt'],
     ];
 
     public static function supports(string $module): bool
@@ -140,7 +141,7 @@ class FeaturedMedia
         }
     }
 
-    /** Only files inside the pages/ or courses/ folders may be deleted. */
+    /** Only files inside the pages/, courses/ or programs/ folders may be deleted. */
     private static function owned(string $path): bool
     {
         if (str_contains($path, '..')) {

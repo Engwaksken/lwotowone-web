@@ -31,7 +31,7 @@
         $savedSource = in_array($featuredType, ['image', 'video', 'link'], true) ? $featuredType : 'none';
         $chosenSource = $mediaActive ? old('media_source', $savedSource) : $savedSource;
         $savedLink = $featuredType === 'link' ? $featuredPath : '';
-        $mediaLabel = $module === 'pages' ? 'Hero media' : 'Featured media';
+        $mediaLabel = match ($module) { 'pages' => 'Hero media', 'programs' => 'Banner picture or video', default => 'Featured media' };
         $sources = ['none' => 'No media', 'image' => 'Picture', 'video' => 'Video file', 'link' => 'Video link (YouTube or Vimeo)'];
     @endphp
     <div class="field featured-media-field" data-featured-media data-saved-source="{{ $savedSource }}">
