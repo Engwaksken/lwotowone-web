@@ -38,7 +38,7 @@ class CmsController extends Controller {
   $data=$r->validate([
    'intro_video_title'=>['nullable','string','max:150'],'intro_video_summary'=>['nullable','string','max:500'],'intro_video_enabled'=>['nullable','boolean'],
     'intro_video'=>['nullable','file','mimetypes:video/mp4,application/mp4,video/webm,video/ogg,application/ogg,video/quicktime,video/x-m4v','extensions:mp4,webm,ogg,ogv,mov,m4v','max:'.self::introVideoMaxKilobytes()],
-   'intro_video_poster'=>['nullable','file','mimetypes:image/png,image/jpeg,image/webp','extensions:png,jpg,jpeg,webp','max:4096'],
+   'intro_video_poster'=>['nullable','file','mimetypes:image/png,image/jpeg,image/webp','extensions:png,jpg,jpeg,webp','max:'.\App\Services\ImageShrink::MAX_UPLOAD_KB],
    'intro_video_captions'=>['nullable','file','mimetypes:text/vtt,text/plain','extensions:vtt','max:512'],
    'remove_intro_video'=>['nullable','boolean'],
   ]);
@@ -51,8 +51,10 @@ class CmsController extends Controller {
    foreach(['intro_video','intro_video_poster','intro_video_captions'] as $key){
     if(!$r->hasFile($key))continue;
     $directory=public_path('site-media');if(!is_dir($directory)&&!mkdir($directory,0755,true)&&!is_dir($directory))throw new \RuntimeException('The site media upload directory could not be created.');
-     $file=$r->file($key);$compressed=$key==='intro_video'?\App\Services\VideoUpload::compressedTemporaryPath($file):null;$extension=$compressed?'mp4':strtolower($file->getClientOriginalExtension());$name=$key.'-'.bin2hex(random_bytes(8)).'.'.$extension;
-     $source=$compressed??$file->getRealPath();if(!@rename($source,$directory.DIRECTORY_SEPARATOR.$name)){if($compressed)@unlink($compressed);throw new \RuntimeException('The uploaded media file could not be saved.');}
+     // The cover picture is made web-sized (at most 1600 px) first, so large phone photos are accepted.
+     $original=$r->file($key);$file=$key==='intro_video_poster'?\App\Services\ImageShrink::apply($original):$original;
+     $compressed=$key==='intro_video'?\App\Services\VideoUpload::compressedTemporaryPath($file):null;$extension=$compressed?'mp4':strtolower($file->getClientOriginalExtension());$name=$key.'-'.bin2hex(random_bytes(8)).'.'.$extension;
+     $source=$compressed??$file->getRealPath();if(!@rename($source,$directory.DIRECTORY_SEPARATOR.$name)){if($compressed)@unlink($compressed);\App\Services\ImageShrink::discard($file,$original);throw new \RuntimeException('The uploaded media file could not be saved.');}
     $deleteMedia($saved->get($key));$values[$key]='/site-media/'.$name;
    }
   }

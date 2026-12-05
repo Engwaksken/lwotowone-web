@@ -121,6 +121,13 @@ class HelpAndBrandingTest extends TestCase
         $path = \Illuminate\Support\Facades\DB::table('settings')->where('key','intro_video')->value('value');
         $this->assertStringStartsWith('/site-media/intro_video-', $path);
         $this->assertFileExists(public_path(ltrim($path,'/')));
+
+        // A cover photo over the old 4 MB limit is accepted and made web-sized.
+        $this->actingAs($admin)->put('/admin/site-settings/intro-video',['intro_video_poster'=>UploadedFile::fake()->image('cover.jpg',2400,1350)->size(9000),'intro_video_title'=>'Meet our team','intro_video_summary'=>'See how we work.','intro_video_enabled'=>1])->assertSessionHasNoErrors();
+        $poster = \Illuminate\Support\Facades\DB::table('settings')->where('key','intro_video_poster')->value('value');
+        $this->assertMatchesRegularExpression('#^/site-media/intro_video_poster-[0-9a-f]{16}\.jpg$#', $poster);
+        $this->assertSame([1600,900], array_slice(getimagesize(public_path(ltrim($poster,'/'))),0,2));
+        $this->actingAs($admin)->put('/admin/site-settings/intro-video',['intro_video_poster'=>UploadedFile::fake()->image('huge.jpg')->size(20481)])->assertSessionHasErrors('intro_video_poster');
         auth()->logout();
         $this->get('/')->assertOk()->assertSee('class="home-video"',false)->assertSee('Meet our team')->assertSee('See how we work.')->assertSee($path);
 
