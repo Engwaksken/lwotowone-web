@@ -46,4 +46,38 @@ class PublicPageLayoutTest extends TestCase
         $this->get('/events/'.$event)->assertOk()
             ->assertSeeInOrder(['All events', '<h1>Open day</h1>', 'About this event', 'At a glance', 'Gulu', '50'], false);
     }
+
+    public function test_every_website_section_has_a_page_admins_can_edit(): void
+    {
+        $admin = User::create(['name' => 'Admin', 'email' => 'admin-sections@example.test', 'password' => Hash::make('A-long-test-password'), 'role' => 'admin', 'status' => 'active']);
+        foreach (['programs', 'courses', 'opportunities', 'calls', 'events', 'posts', 'contact', 'about', 'home'] as $slug) {
+            $this->assertTrue(DB::table('pages')->where('slug', $slug)->exists(), "Website pages should include $slug.");
+        }
+        $this->actingAs($admin)->get('/admin/pages')->assertOk()
+            ->assertSee('href="/events"', false)->assertSee('href="/calls"', false)->assertSee('href="/contact"', false)
+            ->assertSee('Banner colour')->assertSee('data-color-picker', false);
+
+        $events = DB::table('pages')->where('slug', 'events')->first();
+        $this->get('/admin/pages/'.$events->id.'/edit')->assertOk()->assertSee('This page sets the banner at the top of');
+        $this->put('/admin/pages/'.$events->id, ['title' => 'Meet us in person', 'slug' => 'events', 'status' => 'published', 'body' => 'Workshops near you.', 'meta_description' => '', 'hero_color' => '#5A1F3D', 'media_source' => 'none'])->assertSessionHasNoErrors();
+        $this->put('/admin/pages/'.$events->id, ['title' => 'Meet us in person', 'slug' => 'events', 'status' => 'published', 'body' => 'Workshops near you.', 'hero_color' => 'red', 'media_source' => 'none'])->assertSessionHasErrors('hero_color');
+        auth()->logout();
+
+        $this->get('/events')->assertOk()
+            ->assertSee('style="--hero-color:#5a1f3d"', false)
+            ->assertSee('<h1>Meet us in person</h1>', false)->assertSee('Workshops near you.');
+        $this->get('/pages/events')->assertRedirect('/events');
+        $this->get('/calls')->assertOk()->assertSee('page-hero page-hero-compact list-hero', false)->assertSee('<h1>Apply</h1>', false);
+        $this->get('/contact')->assertOk()->assertSee('page-hero page-hero-compact list-hero', false)->assertSee('<h1>Contact us</h1>', false)->assertSee('Send us a message');
+
+        // An unpublished section page falls back to the standard banner instead of hiding the listing.
+        DB::table('pages')->where('slug', 'events')->update(['status' => 'draft']);
+        $this->get('/events')->assertOk()->assertSee('<h1>Events</h1>', false)->assertDontSee('--hero-color', false);
+    }
+
+    public function test_about_banner_uses_the_page_title(): void
+    {
+        DB::table('pages')->updateOrInsert(['slug' => 'about'], ['title' => 'Who we are', 'body' => 'Our story so far.', 'status' => 'published', 'meta_description' => 'We teach practical skills.', 'hero_color' => '#123456', 'created_at' => now(), 'updated_at' => now()]);
+        $this->get('/about')->assertOk()->assertSee('<h1>Who we are</h1>', false)->assertSee('We teach practical skills.')->assertSee('style="--hero-color:#123456"', false);
+    }
 }

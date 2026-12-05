@@ -34,6 +34,7 @@ class Catalog {
     'money'=>['numeric','min:0','max:1000000000','decimal:0,2'],
     'date','datetime'=>['date'],
     'url'=>['url:http,https','max:1000'],
+    'color'=>['regex:/^#[0-9a-fA-F]{6}$/'],
      'file'=>$module==='resources'?['file','mimes:pdf,txt,jpg,jpeg,png,webp,mp4,webm,ogg','max:102400']:['file','mimes:pdf,txt,jpg,jpeg,png','max:10240'],
     'textarea'=>['string','max:50000'], default=>['string','max:255']});
    $rules[$field]=$r;

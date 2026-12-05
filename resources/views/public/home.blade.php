@@ -25,7 +25,7 @@
 @endphp
 @section('description',$homePage?->meta_description?:'Explore practical learning, mentorship and enterprise support with Lwotowone Enterprises Ltd in Uganda.')
 @section('content')
-<x-page-hero size="large" class="home-hero" :url="$heroType==='link'?null:($hero_media_url??null)" :type="$heroType" :poster="$hero_poster_url??null" :alt="$homePage?->hero_alt">
+<x-page-hero size="large" class="home-hero" :url="$heroType==='link'?null:($hero_media_url??null)" :type="$heroType" :poster="$hero_poster_url??null" :alt="$homePage?->hero_alt" :color="\App\Services\SitePages::color($homePage)">
     @if(!$homePage&&!empty($site['hero_eyebrow']))<span class="page-hero-eyebrow">{{ $site['hero_eyebrow'] }}</span>@else<span class="page-hero-eyebrow">Lwotowone Enterprises Ltd</span>@endif
     <h1>{{ $homeTitle }}</h1>
     @if($homeLead!=='')<p class="home-lead">{{ $homeLead }}</p>@endif

@@ -851,3 +851,15 @@ document.querySelectorAll('[data-hero-video]').forEach(video=>{
     if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(show);
     show();
 });
+
+// Banner colour: the picker and the text box stay in step; clearing the text box keeps the brand colour.
+document.addEventListener('input',event=>{
+    const field=event.target.closest?.('[data-color-field]');if(!field)return;
+    const picker=field.querySelector('[data-color-picker]'),text=field.querySelector('[data-color-text]');
+    if(event.target===picker)text.value=picker.value.toUpperCase();
+    else if(event.target===text&&/^#[0-9a-f]{6}$/i.test(text.value.trim()))picker.value=text.value.trim().toLowerCase();
+});
+document.addEventListener('click',event=>{
+    const clear=event.target.closest?.('[data-color-clear]');if(!clear)return;
+    const text=clear.closest('[data-color-field]')?.querySelector('[data-color-text]');if(text){text.value='';text.focus();}
+});

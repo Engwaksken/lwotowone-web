@@ -26,7 +26,7 @@ class CourseDetailsTest extends TestCase
     public function test_admin_form_offers_the_course_page_sections(): void
     {
         $this->actingAs($this->admin())->get('/admin/courses')->assertOk()
-            ->assertSee('About this course')
+            ->assertSee('Course description')
             ->assertSee('What learners will be able to do')
             ->assertSee('Who this course is for')
             ->assertSee('What learners need')
@@ -75,7 +75,7 @@ class CourseDetailsTest extends TestCase
     {
         $this->actingAs($this->admin())->get('/admin/courses')->assertOk()
             ->assertSee('>Luganda</button>', false)
-            ->assertSee('Title (Luganda)')->assertSee('About this course (Luganda)')
+            ->assertSee('Title (Luganda)')->assertSee('Course description (Luganda)')
             ->assertSee('What learners will be able to do (Luganda)')
             ->assertSee('id="create-record-outcomes_lg-help"', false)
             ->assertSee('id="create-record-title_lg-help"', false);

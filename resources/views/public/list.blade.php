@@ -1,25 +1,21 @@
 @extends('layout')
 @php
-    $listTitle=['programs'=>'Programmes','posts'=>'Stories'][$type]??ucfirst($type);
-    [$listIcon,$listLead]=match($type){
-        'programs'=>['fa-layer-group','Pathways in farming, trades and enterprise. Each programme brings together short courses, mentoring and support.'],
-        'courses'=>['fa-book-open','Short, hands-on courses built around real work. Learn at your pace and earn a certificate when you finish.'],
-        'opportunities'=>['fa-briefcase','Jobs, placements and enterprise openings from our partners. Apply before the deadline.'],
-        'events'=>['fa-calendar-alt','Open days, workshops and meet-ups where you can learn, ask questions and meet others.'],
-        'posts'=>['fa-newspaper','Stories from learners, mentors and communities putting new skills to work.'],
-        default=>['fa-compass','Discover your next step.'],
-    };
+    // The banner headline, intro, picture or video and colour are edited in Website pages (slug = this section).
+    $listTitle=$heroTitle;$listLead=$heroLead;
+    $listIcon=['programs'=>'fa-layer-group','courses'=>'fa-book-open','opportunities'=>'fa-briefcase','events'=>'fa-calendar-alt','posts'=>'fa-newspaper'][$type]??'fa-compass';
+    $heroType=$sitePage->hero_media_type??null;
 @endphp
 @section('title',$listTitle.' | Lwotowone Enterprises Ltd')
-@section('description',$listLead)
+@section('description',filled($sitePage->meta_description??null)?$sitePage->meta_description:\Illuminate\Support\Str::limit($listLead,160))
 @section('content')
-<x-page-hero size="compact" class="list-hero">
+<x-page-hero size="compact" class="list-hero" :url="$heroType==='link'?null:$hero_media_url" :type="$heroType" :poster="$hero_poster_url" :alt="$sitePage->hero_alt??null" :color="$heroColor">
     <span class="page-hero-eyebrow">Discover your next step</span>
     <h1>{{ $listTitle }}</h1>
     <p class="page-hero-lead">{{ $listLead }}</p>
     @if($rows->total()>0)<p class="list-hero-count"><i class="fas {{ $listIcon }}" aria-hidden="true"></i> {{ $rows->total() }} {{ $rows->total()===1?'listing':'listings' }}</p>@endif
 </x-page-hero>
 <div class="page-section">
+@if($heroType==='link'&&$hero_media_url)@include('partials.featured-media',['url'=>$hero_media_url,'type'=>'link','alt'=>$sitePage->hero_alt??null])@endif
 <div class="public-list-grid{{ $type==='courses'?' course-grid':'' }}">
     @forelse($rows as $row)
         @php

@@ -9,17 +9,17 @@
 @endphp
 @section('content')
 @if($page->slug==='about')
-    <x-page-hero size="medium" class="about-hero" :url="$bannerUrl" :type="$heroType" :poster="$hero_poster_url??null" :alt="$page->hero_alt??null">
+    <x-page-hero size="medium" class="about-hero" :url="$bannerUrl" :type="$heroType" :poster="$hero_poster_url??null" :alt="$page->hero_alt??null" :color="\App\Services\SitePages::color($page)">
         <span class="page-hero-eyebrow">A little about us</span>
-        <h1>Practical learning can open up new possibilities.</h1>
-        <p class="page-hero-lead">Lwotowone Enterprises Ltd is a Ugandan enterprise working with young people and communities to build useful skills, explore enterprise and create sustainable livelihoods.</p>
+        <h1>{{ $page->title }}</h1>
+        <p class="page-hero-lead">{{ filled($page->meta_description??null)?$page->meta_description:'Lwotowone Enterprises Ltd is a Ugandan enterprise working with young people and communities to build useful skills, explore enterprise and create sustainable livelihoods.' }}</p>
         <div class="page-hero-actions"><a class="button button-light" href="/programs">Explore programmes</a><a class="button button-outline-light" href="/approach">Our approach</a></div>
     </x-page-hero>
     @if($heroType==='link')<div class="page-section">@include('partials.featured-media',['url'=>$hero_media_url??null,'type'=>'link','alt'=>$page->hero_alt??null])</div>@endif
     <div class="page-section about-story-layout">
         <article class="about-story">
             <span class="section-kicker">Who we are</span>
-            <h2>{{ $page->title }}</h2>
+            <h2>Our story</h2>
             <div class="prose">{{ $page->body }}</div>
         </article>
         <aside class="about-belief">
@@ -45,7 +45,7 @@
         </div>
     </section>
 @else
-    <x-page-hero :size="$legal?'compact':'medium'" class="content-hero" :url="$bannerUrl" :type="$heroType" :poster="$hero_poster_url??null" :alt="$page->hero_alt??null">
+    <x-page-hero :size="$legal?'compact':'medium'" class="content-hero" :url="$bannerUrl" :type="$heroType" :poster="$hero_poster_url??null" :alt="$page->hero_alt??null" :color="\App\Services\SitePages::color($page)">
         <span class="page-hero-eyebrow">{{ $legal?'Legal':'Lwotowone Enterprises Ltd' }}</span>
         <h1>{{ $page->title }}</h1>
         @if(filled($page->meta_description??null)&&!$legal)<p class="page-hero-lead">{{ $page->meta_description }}</p>@endif

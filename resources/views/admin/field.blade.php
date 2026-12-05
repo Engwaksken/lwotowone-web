@@ -8,19 +8,20 @@
     $fieldLanguage=in_array($field,$languageFields,true)?(str_ends_with($field,'_lg')?'lg':'en'):null;
     // Course page sections get their own labels and guidance; list fields take one item per line.
     $courseFields=[
-        'description'=>['About this course','A fuller description shown on the course page under “About this course”.',null],
+        'description'=>['Course description','The full description of the course, shown on the course page under “About this course”.',null],
         'outcomes'=>['What learners will be able to do','One outcome per line, e.g. “Price your products for profit”. Shown as a checklist.','One outcome per line'],
         'audience'=>['Who this course is for','Describe the learners this course suits.',null],
         'requirements'=>['What learners need','One item per line, e.g. “A mobile phone” or “Basic reading in English”.','One item per line'],
         'title_lg'=>['Title (Luganda)','Shown to learners who chose Luganda. Leave blank to show the English title.',null],
         'summary_lg'=>['Summary (Luganda)','Leave blank to show the English summary.',null],
-        'description_lg'=>['About this course (Luganda)','Leave blank to show the English text.',null],
+        'description_lg'=>['Course description (Luganda)','Leave blank to show the English text.',null],
         'outcomes_lg'=>['What learners will be able to do (Luganda)','One outcome per line. Leave blank to show the English list.','One outcome per line'],
         'audience_lg'=>['Who this course is for (Luganda)','Leave blank to show the English text.',null],
         'requirements_lg'=>['What learners need (Luganda)','One item per line. Leave blank to show the English list.','One item per line'],
     ];
     $fieldLang=$module==='courses'&&str_ends_with($field,'_lg')?'lg':null;
     [$customLabel,$fieldHelp,$placeholder]=$module==='courses'&&isset($courseFields[$field])?$courseFields[$field]:[null,null,null];
+    if($module==='pages'&&$field==='hero_color')[$customLabel,$fieldHelp,$placeholder]=['Banner colour','Shown behind the banner text when there is no picture or video. Leave blank for the brand colour. Choose a dark colour so the white text stays easy to read.','#0B3F2C'];
 @endphp
 <div class="field" @if($fieldLanguage) data-lesson-language-field="{{ $fieldLanguage }}" @endif>
     <label for="{{ $formId }}-{{ $field }}">{{ $customLabel ?? '' }}@if(!$customLabel){{ $fieldLanguage==='en'?\App\Services\RecordPresentation::label($field).' (English)':\App\Services\RecordPresentation::label($field) }}@endif {{ $optional&&!$fieldLanguage?'(optional)':'' }}</label>
@@ -34,6 +35,13 @@
                 <option value="{{ $v }}" @selected((string)$value===(string)$v) @isset($options['_course'][$field][$v])data-course="{{ $options['_course'][$field][$v] }}"@endisset>{{ $label }}</option>
             @endforeach
         </select>
+    @elseif($type==='color')
+        <div class="color-field" data-color-field>
+            <input type="color" value="{{ preg_match('/^#[0-9a-fA-F]{6}$/',(string)$value)?$value:'#0b3f2c' }}" aria-label="Pick the {{ strtolower($customLabel??'colour') }}" data-color-picker>
+            <input id="{{ $formId }}-{{ $field }}" name="{{ $field }}" type="text" value="{{ $value }}" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="{{ $placeholder }}" @if($fieldHelp)aria-describedby="{{ $formId }}-{{ $field }}-help"@endif data-color-text>
+            <button type="button" class="secondary small" data-color-clear>Use brand colour</button>
+        </div>
+        @if($fieldHelp)<small id="{{ $formId }}-{{ $field }}-help">{{ $fieldHelp }}</small>@endif
     @elseif($type==='textarea')
         <textarea id="{{ $formId }}-{{ $field }}" name="{{ $field }}" @required(!$optional) @if($fieldLang)lang="lg"@endif @if($placeholder)placeholder="{{ $placeholder }}"@endif @if($fieldHelp)aria-describedby="{{ $formId }}-{{ $field }}-help"@endif>{{ $value }}</textarea>
         @if($fieldHelp)<small id="{{ $formId }}-{{ $field }}-help">{{ $fieldHelp }}</small>@endif

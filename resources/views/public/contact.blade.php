@@ -1,13 +1,20 @@
 @extends('layout')
+@section('title',$heroTitle.' | Lwotowone Enterprises Ltd')
+@section('description',filled($sitePage->meta_description??null)?$sitePage->meta_description:$heroLead)
 @section('content')
 @php
     $contact = fn($key) => trim((string) ($settings[$key] ?? ''));
     $email = $contact('contact_email'); $phone = $contact('contact_phone'); $address = $contact('contact_address'); $hours = $contact('contact_hours');
     $mapPlace = $contact('contact_map_location') ?: $address;
+    $heroType=$sitePage->hero_media_type??null;
 @endphp
-<span class="eyebrow">Let's create opportunities together</span>
-<h1>Contact us</h1>
-<p>Ask about training, mentorship, partnerships or enterprise development.</p>
+<x-page-hero size="compact" class="list-hero" :url="$heroType==='link'?null:$hero_media_url" :type="$heroType" :poster="$hero_poster_url" :alt="$sitePage->hero_alt??null" :color="$heroColor">
+    <span class="page-hero-eyebrow">Let's create opportunities together</span>
+    <h1>{{ $heroTitle }}</h1>
+    <p class="page-hero-lead">{{ $heroLead }}</p>
+</x-page-hero>
+<div class="page-section contact-section">
+@if($heroType==='link'&&$hero_media_url)@include('partials.featured-media',['url'=>$hero_media_url,'type'=>'link','alt'=>$sitePage->hero_alt??null])@endif
 <div class="contact-layout">
     <form class="panel contact-form" method="post" action="/contact">
         @csrf
@@ -40,5 +47,6 @@
             </section>
         @endif
     </aside>
+</div>
 </div>
 @endsection

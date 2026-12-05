@@ -24,7 +24,7 @@ class CallController extends Controller
         else DB::table('application_calls')->insert($data+['token'=>(string)Str::uuid(),'created_by'=>$r->user()->id,'created_at'=>now(),'updated_at'=>now()]);
         return back()->with('success','Application call saved.');
     }
-    public function listing() {return view('public.calls',['calls'=>DB::table('application_calls')->where('status','published')->where('opens_at','<=',now())->where('closes_at','>',now())->latest()->get()]);}
+    public function listing() {return view('public.calls',['calls'=>DB::table('application_calls')->where('status','published')->where('opens_at','<=',now())->where('closes_at','>',now())->latest()->get()]+\App\Services\SitePages::banner('calls'));}
     public function show(Request $r,string $token) {
         $call=DB::table('application_calls')->where('token',$token)->where('status','published')->first();abort_unless($call,404);
         return view('public.call',['call'=>$call,'application'=>$r->user()?DB::table('call_applications')->where('call_id',$call->id)->where('user_id',$r->user()->id)->first():null]);

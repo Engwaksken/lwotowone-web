@@ -563,3 +563,11 @@ main>.page-band:last-child{margin-bottom:-56px}
 @media(prefers-reduced-motion:reduce){.home-now-pulse{animation:none}.home-course,.list-card-link,.course-card-image{transition:none}}
 html.theme-dark .home-perks-band,html.theme-dark .home-steps li,html.theme-dark .home-course,html.theme-dark .list-card-link,html.theme-dark .about-work-grid article,html.theme-dark .home-hero .home-now{background:#1d2e26;color:#edf2ee}
 @media print{.page-hero{width:auto;margin:0;min-height:0;background:none;color:inherit}.page-hero-media,.page-hero-toggle,.page-band{display:none}.page-hero h1,.page-hero-lead{color:inherit;text-shadow:none}}
+
+/* Banner colour chosen in Website pages; the brand colour otherwise. */
+.page-hero[style*="--hero-color"]{background:radial-gradient(circle at 85% 10%,rgba(255,255,255,.14) 0,transparent 45%),radial-gradient(circle at 5% 100%,rgba(0,0,0,.22) 0,transparent 42%),var(--hero-color)}
+.list-card-title{margin:0;font-size:18px;line-height:1.35}
+.contact-section .contact-layout{margin-top:0}
+.color-field{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.color-field input[type=color]{flex:0 0 52px;width:52px;height:42px;padding:3px;border-radius:8px;cursor:pointer}
+.color-field input[type=text]{flex:0 1 140px;width:140px;font-family:ui-monospace,monospace;text-transform:uppercase}
