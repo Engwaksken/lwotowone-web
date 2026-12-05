@@ -109,20 +109,20 @@
     </section>
 
     <section class="tab-panel" role="tabpanel" id="mel-panel-learners" aria-labelledby="mel-tab-learners" hidden>
-        <section class="panel"><div class="mel-panel-heading"><div><h2>Learner records</h2><p>Latest learner profile and outcome data.</p></div><span class="tag">{{ count($learners) }} shown</span></div><div class="table-wrap"><table><thead><tr><th>Learner number</th><th>Name</th><th>Gender</th><th>Age</th><th>Location</th><th>Refugee</th><th>PWD</th><th>Education</th><th>Enrolled</th><th>Employment</th><th>After-work status</th><th>Verified outcomes</th><th>Actions</th></tr></thead><tbody>
+        <section class="panel"><div class="mel-panel-heading"><div><h2>Learner records</h2><p>Latest learner profile and outcome data.</p></div><span class="tag">{{ $learners->total() }} learners</span></div><div class="table-wrap"><table><thead><tr><th>Learner number</th><th>Name</th><th>Gender</th><th>Age</th><th>Location</th><th>Refugee</th><th>PWD</th><th>Education</th><th>Enrolled</th><th>Employment</th><th>After-work status</th><th>Verified outcomes</th><th>Actions</th></tr></thead><tbody>
         @forelse($learners as $learner)<tr><td>{{ $learner->learner_no??'Pending' }}</td><td>{{ $learner->name }}</td><td>{{ $learner->gender }}</td><td>{{ $learner->learner_age }}</td><td>{{ $learner->location }}</td><td>{{ $learner->refugee?'Yes':'No' }}</td><td>{{ $learner->pwd?'Yes':'No' }}</td><td>{{ $learner->education_level }}</td><td>{{ $learner->learning_access_paid?'Yes':'No' }}</td><td>{{ $learner->employed?'Yes':'No' }}</td><td>{{ $learner->after_work_status }}</td><td>{{ \Illuminate\Support\Str::limit($learner->verified_outcomes??$learner->other_verified_outcome,120) }}</td><td><x-record-view-trigger :dialogId="'view-learner-'.$learner->id" :name="$learner->name" /><x-record-view-dialog :id="'view-learner-'.$learner->id" :title="$learner->name" :fields="array_merge([['label'=>'Learner number','value'=>$learner->learner_no??'Pending'],['label'=>'Name','value'=>$learner->name],['label'=>'Gender','value'=>$learner->gender],['label'=>'Age','value'=>$learner->learner_age],['label'=>'Location','value'=>$learner->location],['label'=>'Refugee','value'=>(bool) $learner->refugee],['label'=>'PWD','value'=>(bool) $learner->pwd],['label'=>'Education','value'=>$learner->education_level],['label'=>'Enrolled','value'=>(bool) $learner->learning_access_paid],['label'=>'Employed','value'=>(bool) $learner->employed],['label'=>'After-work status','value'=>$learner->after_work_status],['label'=>'Verified outcomes','value'=>$learner->verified_outcomes],['label'=>'Other verified outcome','value'=>$learner->other_verified_outcome]], $moreDetails($attributesOf($learner), ['learner_no','name','gender','learner_age','location','refugee','pwd','education_level','learning_access_paid','employed','after_work_status','verified_outcomes','other_verified_outcome']))" /></td></tr>@empty<tr><td colspan="13">No learner records yet.</td></tr>@endforelse
-        </tbody></table></div>@if($learners->count()>=500)<p class="filter-help">Showing the 500 most recently updated learner profiles.</p>@endif</section>
+        </tbody></table></div>@include('partials.pagination',['rows'=>$learners])</section>
     </section>
 
     <section class="tab-panel" role="tabpanel" id="mel-panel-data" aria-labelledby="mel-tab-data" hidden>
         <div class="tabs mel-data-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Programme record categories">
-            @foreach($categories as $key=>$meta)<button type="button" role="tab" id="data-tab-{{ $key }}" aria-controls="data-panel-{{ $key }}" aria-selected="{{ $loop->first?'true':'false' }}" @if(!$loop->first)tabindex="-1"@endif>{{ $meta[0] }} <span class="tab-count">{{ $records->get($key,collect())->count() }}</span></button>@endforeach
+            @foreach($categories as $key=>$meta)<button type="button" role="tab" id="data-tab-{{ $key }}" aria-controls="data-panel-{{ $key }}" aria-selected="{{ $loop->first?'true':'false' }}" @if(!$loop->first)tabindex="-1"@endif>{{ $meta[0] }} <span class="tab-count">{{ $records->get($key)?->total()??0 }}</span></button>@endforeach
         </div>
         @foreach($categories as $key=>$meta)
             <section class="tab-panel" role="tabpanel" id="data-panel-{{ $key }}" aria-labelledby="data-tab-{{ $key }}" @if(!$loop->first)hidden @endif>
-                <section class="panel"><div class="mel-panel-heading"><div><h2>{{ $meta[0] }}</h2><p>Recorded indicator data for reporting.</p></div><div class="dash-head-links"><span class="tag">{{ $records->get($key,collect())->count() }} entries</span><button type="button" class="small" data-dialog-open="mel-add-{{ $key }}"><i class="fas fa-plus" aria-hidden="true"></i> Add</button></div></div><div class="table-wrap"><table><thead><tr>@foreach(array_slice($meta,1) as [$field,$label])<th>{{ $label }}</th>@endforeach<th>Recorded</th><th>Actions</th></tr></thead><tbody>
+                <section class="panel"><div class="mel-panel-heading"><div><h2>{{ $meta[0] }}</h2><p>Recorded indicator data for reporting.</p></div><div class="dash-head-links"><span class="tag">{{ $records->get($key)?->total()??0 }} entries</span><button type="button" class="small" data-dialog-open="mel-add-{{ $key }}"><i class="fas fa-plus" aria-hidden="true"></i> Add</button></div></div><div class="table-wrap"><table><thead><tr>@foreach(array_slice($meta,1) as [$field,$label])<th>{{ $label }}</th>@endforeach<th>Recorded</th><th>Actions</th></tr></thead><tbody>
                 @forelse($records->get($key,collect()) as $record)@php $values=(array)json_decode($record->data,true); $viewFields=[]; foreach(array_slice($meta,1) as [$field,$label]){$viewFields[]=['label'=>$label,'value'=>$values[$field]??null];} $viewFields[]=['label'=>'Recorded','value'=>\Illuminate\Support\Carbon::parse($record->created_at)->format('d M Y')]; $recordName=$viewFields[0]['value']?:('Record '.$record->id); $viewFields=array_merge($viewFields,$moreDetails($attributesOf($record),['data','created_at'])); @endphp<tr>@foreach(array_slice($meta,1) as [$field])<td>{{ $values[$field]??'—' }}</td>@endforeach<td>{{ \Illuminate\Support\Carbon::parse($record->created_at)->format('d M Y') }}</td><td><div class="actions"><x-record-view-trigger :dialogId="'view-record-'.$key.'-'.$record->id" :name="$recordName" /><form method="post" action="/admin/mel/{{ $key }}/{{ $record->id }}" data-confirm="Delete this record?">@csrf @method('DELETE')<button class="danger small icon-action" type="submit" title="Delete record" aria-label="Delete record"><i class="fas fa-trash-alt" aria-hidden="true"></i></button></form></div><x-record-view-dialog :id="'view-record-'.$key.'-'.$record->id" :title="$recordName" :fields="$viewFields" /></td></tr>@empty<tr><td colspan="{{ count($meta)+1 }}">No {{ strtolower($meta[0]) }} records yet. Use Add to enter the first one.</td></tr>@endforelse
-                </tbody></table></div></section>
+                </tbody></table></div>@if($records->get($key))@include('partials.pagination',['rows'=>$records->get($key)])@endif</section>
             </section>
         @endforeach
         </div>
@@ -147,7 +147,7 @@
         </section>
 
         <section class="panel">
-            <div class="mel-panel-heading"><div><h2>Uploaded evidence</h2><p>Most recent {{ count($documents) }} files.</p></div></div>
+            <div class="mel-panel-heading"><div><h2>Uploaded evidence</h2><p>{{ $documents->total() }} {{ $documents->total()===1?'file':'files' }}, newest first.</p></div></div>
             <div class="table-wrap"><table>
                 <thead><tr><th>Document</th><th>Linked to</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr></thead>
                 <tbody>
@@ -167,6 +167,7 @@
                 @endforelse
                 </tbody>
             </table></div>
+            @include('partials.pagination',['rows'=>$documents])
         </section>
     </section>
     <section class="tab-panel" role="tabpanel" id="mel-panel-surveys" aria-labelledby="mel-tab-surveys" hidden><div class="mel-panel-heading"><div><h2>MEL surveys</h2><p>Collect field feedback with named or anonymous forms, participant links and QR codes.</p></div><div class="actions"><button type="button" class="small" data-dialog-open="create-survey">Create survey</button><a class="button secondary small" href="/admin/mel/surveys">Manage all surveys</a></div></div><x-survey-statistics :statistics="$surveyStats" />@include('admin.surveys-table',['surveys'=>$surveyOverview])</section>

@@ -10,7 +10,7 @@
     <div class="tabs" data-tabs>
         <div class="tab-list" role="tablist" aria-label="Certificate management">
             <button type="button" role="tab" id="tab-certificate-templates" aria-controls="panel-certificate-templates" aria-selected="true">Certificate templates <span class="tab-count">{{ $templates->total() }}</span></button>
-            <button type="button" role="tab" id="tab-certificate-recommendations" aria-controls="panel-certificate-recommendations" aria-selected="false" tabindex="-1">Course recommendations <span class="tab-count">{{ $learners->count() }}</span></button>
+            <button type="button" role="tab" id="tab-certificate-recommendations" aria-controls="panel-certificate-recommendations" aria-selected="false" tabindex="-1">Course recommendations <span class="tab-count">{{ $learners->total() }}</span></button>
         </div>
         <section class="tab-panel" role="tabpanel" id="panel-certificate-templates" aria-labelledby="tab-certificate-templates">
             <div class="panel table-wrap cms-table-wrap"><table class="data-table cms-table certificate-table">
@@ -67,7 +67,7 @@
                     </tr>
                 @empty<tr><td colspan="5" class="table-empty">No course learners to review yet.</td></tr>@endforelse
                 </tbody>
-            </table></div>
+            </table>@include('partials.pagination',['rows'=>$learners])</div>
         </section>
     </div>
 

@@ -12,7 +12,7 @@ class CertificateController extends Controller
     private function course(Request $r,string $id): object {$course=\App\Services\Catalog::query('courses')->findOrFail($id);abort_unless((new \App\Policies\CoursePolicy)->view($r->user(),$course),403);return $course;}
     public function index(Request $r) {
         abort_unless($r->user()->manager()||$r->user()->role==='instructor',403);$courses=\App\Services\Catalog::query('courses');if(!$r->user()->manager())$courses->assignedToInstructor((int)$r->user()->id);
-        $courses=$courses->get();$learners=DB::table('enrolments')->join('users','users.id','=','enrolments.user_id')->whereIn('enrolments.course_id',$courses->pluck('id'))->select('enrolments.course_id','users.id','users.name')->get();
+        $courses=$courses->get();$learners=DB::table('enrolments')->join('users','users.id','=','enrolments.user_id')->whereIn('enrolments.course_id',$courses->pluck('id'))->select('enrolments.course_id','users.id','users.name')->orderBy('users.name')->orderBy('enrolments.course_id')->paginate(20,['*'],'learners_page')->withQueryString()->fragment('panel-certificate-recommendations');
         $templates=DB::table('certificate_templates')->leftJoin('courses','courses.id','=','certificate_templates.course_id')->leftJoin('events','events.id','=','certificate_templates.event_id');
         if(!$r->user()->manager())$templates->whereIn('certificate_templates.course_id',$courses->pluck('id'));
         $templates=$templates->select('certificate_templates.*','courses.title as course_name','events.title as event_name')->orderByDesc('certificate_templates.updated_at')->orderByDesc('certificate_templates.id')->paginate(20)->withQueryString();

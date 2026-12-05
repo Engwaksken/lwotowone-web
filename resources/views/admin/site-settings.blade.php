@@ -120,7 +120,7 @@
         </div>
         <div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Provider</th><th>Account or merchant</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         @forelse($gateways as $gateway)<tr><td>{{ $gateway->name }}</td><td>{{ $gateway->provider_type }}</td><td>{{ $gateway->provider }}</td><td>{{ $gateway->account_number ? $maskAccount($gateway->account_number) : $gateway->merchant_code }}</td><td>{{ $gateway->amount?number_format($gateway->amount,2).' '.$gateway->currency:'—' }}</td><td>{{ $gateway->active?'Active':'Hidden' }}</td><td><div class="actions"><x-record-view-trigger :dialogId="'view-gateway-'.$gateway->id" :name="$gateway->name" /><form method="post" action="/admin/site-settings/payment-gateways/{{ $gateway->id }}" data-confirm="Delete this payment option?">@csrf @method('DELETE')<button class="danger small icon-action" type="submit" title="Delete payment option" aria-label="Delete payment option"><i class="fas fa-trash-alt" aria-hidden="true"></i></button></form></div></td></tr>@empty<tr><td colspan="7">No payment options yet. Use Configure to add one.</td></tr>@endforelse
-        </tbody></table></div>
+        </tbody></table></div>@include('partials.pagination',['rows'=>$gateways])
     @foreach($gateways as $gateway)<x-record-view-dialog :id="'view-gateway-'.$gateway->id" :title="$gateway->name" :fields="array_merge([['label'=>'Name','value'=>$gateway->name],['label'=>'Payment type','value'=>$gateway->provider_type],['label'=>'Provider','value'=>$gateway->provider],['label'=>'Account or merchant','value'=>$gateway->account_number ? $maskAccount($gateway->account_number) : $gateway->merchant_code],['label'=>'Amount','value'=>$gateway->amount?number_format($gateway->amount,2).' '.$gateway->currency:null],['label'=>'Currency','value'=>$gateway->currency],['label'=>'Shown to learners','value'=>(bool) $gateway->active],['label'=>'API credentials','value'=>($gateway->credentials??null)?'Configured (encrypted)':'Not configured']], $gatewayDetails($gateway))" />@endforeach
     @foreach($gateways as $gateway)<details class="panel"><summary>{{ $gateway->name }} — details</summary>@include('partials.payment-details')<p>API credentials: {{ ($gateway->credentials??null)?'Configured (encrypted)':'Not configured' }}</p></details>@endforeach
     </section></section>
@@ -200,7 +200,7 @@
                 <h3>Recent local backups</h3>
                 <div class="table-wrap"><table><thead><tr><th>Archive</th><th>Size</th><th>Created</th><th>Action</th></tr></thead><tbody>
                     @forelse($localBackups as $backup)<tr><td>{{ $backup['name'] }}</td><td>{{ number_format($backup['size']/1048576,2) }} MB</td><td>{{ \Carbon\Carbon::createFromTimestamp($backup['modified'])->format('d M Y H:i') }}</td><td><a class="button small" href="/admin/site-settings/backups/{{ rawurlencode($backup['name']) }}">Download</a></td></tr>@empty<tr><td colspan="4">No local backups yet.</td></tr>@endforelse
-                </tbody></table></div>
+                </tbody></table></div>@include('partials.pagination',['rows'=>$localBackups])
             </section>
         </div>
     </section>

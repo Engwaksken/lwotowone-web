@@ -571,3 +571,5 @@ html.theme-dark .home-perks-band,html.theme-dark .home-steps li,html.theme-dark 
 .color-field{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .color-field input[type=color]{flex:0 0 52px;width:52px;height:42px;padding:3px;border-radius:8px;cursor:pointer}
 .color-field input[type=text]{flex:0 1 140px;width:140px;font-family:ui-monospace,monospace;text-transform:uppercase}
+.pagination{align-items:center;flex-wrap:wrap}
+.pagination-range{display:inline;color:var(--muted);font-size:13px}
