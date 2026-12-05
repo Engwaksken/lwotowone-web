@@ -66,7 +66,72 @@
         </section>
     </div>
 @else
-<a href="/{{ $type }}">Back to {{ $type }}</a><h1>{{ $record->title }}</h1>@if(isset($record->summary))<p>{{ $record->summary }}</p>@endif<div class="prose">{{ $record->body??$record->description??'' }}</div>@if(isset($record->deadline))<p>Apply by {{ \Carbon\Carbon::parse($record->deadline)->format('d M Y') }}</p>@endif @if(isset($record->starts_at))<p>{{ $record->starts_at }} to {{ $record->ends_at }} · {{ $record->location }}</p>@endif
-@include('public.detail-actions')
+    @php
+        $typeLabel=['programs'=>'Programme','opportunities'=>'Opportunity','events'=>'Event','posts'=>'Story'][$type]??ucfirst($type);
+        $backLabel=['programs'=>'All programmes','opportunities'=>'All opportunities','events'=>'All events','posts'=>'All stories'][$type]??'Back';
+        $body=trim((string)($record->body??$record->description??''));
+        $aboutHeading=['events'=>'About this event','opportunities'=>'About this opportunity','programs'=>'About this programme'][$type]??'The story';
+        $starts=!empty($record->starts_at)?\Carbon\Carbon::parse($record->starts_at):null;
+        $ends=!empty($record->ends_at)?\Carbon\Carbon::parse($record->ends_at):null;
+        $deadline=!empty($record->deadline)?\Carbon\Carbon::parse($record->deadline):null;
+        $facts=array_filter(match($type){
+            'programs'=>['Category'=>$record->category??null,'Courses'=>!empty($programmeCourses)&&count($programmeCourses)?count($programmeCourses):null],
+            'opportunities'=>['Type'=>$record->type??null,'Organisation'=>$record->organisation??null,'Location'=>$record->location??null,'Apply by'=>$deadline?->format('j F Y')],
+            'events'=>['Starts'=>$starts?->format('D j M Y, g:i a'),'Ends'=>$ends?->format($starts&&$ends&&$starts->isSameDay($ends)?'g:i a':'D j M Y, g:i a'),'Location'=>$record->location??null,'Places'=>$record->capacity??null],
+            'posts'=>['Published'=>!empty($record->created_at)?\Carbon\Carbon::parse($record->created_at)->format('j F Y'):null],
+            default=>[],
+        },fn($value)=>$value!==null&&$value!=='');
+        $heroFacts=match($type){
+            'opportunities'=>array_filter([$record->type??null,$deadline?'Apply by '.$deadline->format('j M Y'):null]),
+            'events'=>array_filter([$starts?->format('D j M, g:i a'),$record->location??null]),
+            'programs'=>array_filter([$record->category??null]),
+            'posts'=>array_filter([!empty($record->created_at)?\Carbon\Carbon::parse($record->created_at)->format('j F Y'):null]),
+            default=>[],
+        };
+    @endphp
+    <x-page-hero size="medium" class="detail-hero">
+        <a class="page-hero-back" href="/{{ $type }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ $backLabel }}</a>
+        <p class="page-hero-facts">{{ implode(' · ',array_merge([$typeLabel],$heroFacts)) }}</p>
+        <h1>{{ $record->title }}</h1>
+        @if(!empty($record->summary))<p class="page-hero-lead">{{ $record->summary }}</p>@endif
+        @if($type!=='posts')<div class="page-hero-actions">@include('public.detail-actions')</div>@endif
+    </x-page-hero>
+    <div class="course-layout detail-layout{{ $type==='posts'?' is-article':'' }}">
+        <div class="course-main">
+            @if($body!=='')
+                <section class="course-section" aria-labelledby="detail-about"><h2 id="detail-about">{{ $aboutHeading }}</h2><div class="prose">{{ $body }}</div></section>
+            @endif
+            @if($type==='programs'&&!empty($programmeCourses)&&count($programmeCourses))
+                <section class="course-section" aria-labelledby="detail-courses"><h2 id="detail-courses">Courses in this programme</h2>
+                    <div class="detail-course-list">
+                        @foreach($programmeCourses as $course)
+                            <a class="home-course" href="/courses/{{ $course->id }}">
+                                <span class="card-media">@if(!empty($course->image_path))<img class="course-card-image" src="{{ $course->image_path }}" alt="" loading="lazy">@else<i class="fas fa-book-open" aria-hidden="true"></i>@endif</span>
+                                <span class="card-body">
+                                    <span class="home-course-meta"><span>{{ $course->level }}</span><span><i class="far fa-clock" aria-hidden="true"></i> {{ $course->duration_hours }} hours</span></span>
+                                    <strong>{{ $course->title }}</strong>
+                                    @if(!empty($course->summary))<span class="home-course-summary">{{ \Illuminate\Support\Str::limit($course->summary,120) }}</span>@endif
+                                    <em>View course &rarr;</em>
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+        </div>
+        @if($type==='posts')
+            <aside class="course-glance">
+                <h2>Start your own story</h2>
+                <p class="muted">Short, practical courses with mentors who stay with you after the course.</p>
+                <div class="course-glance-actions"><a class="button" href="/courses">Browse courses</a></div>
+            </aside>
+        @else
+            <section class="course-glance" aria-labelledby="detail-glance-title">
+                <h2 id="detail-glance-title">At a glance</h2>
+                @if($facts)<dl>@foreach($facts as $label=>$value)<div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>@endforeach</dl>@endif
+                <div class="course-glance-actions">@include('public.detail-actions')</div>
+            </section>
+        @endif
+    </div>
 @endif
 @endsection
